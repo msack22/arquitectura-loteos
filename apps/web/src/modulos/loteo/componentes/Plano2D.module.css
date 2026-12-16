@@ -51,3 +51,9 @@
   dominant-baseline: central;
   pointer-events: none;
 }
+@media (max-width: 640px) {
+  /* La leyenda ocupa dos líneas: más espacio abajo para que no tape lotes. */
+  .marco {
+    padding: 16px 12px 150px;
+  }
+}

@@ -1,0 +1,27 @@
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 32px;
+}
+.enlace {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pildora);
+  color: var(--texto);
+  text-decoration: none;
+}
+.enlace:hover {
+  border-color: var(--marca);
+  color: var(--marca);
+}
+.actual {
+  border-color: var(--marca);
+  background: var(--marca);
+  color: var(--blanco);
+}

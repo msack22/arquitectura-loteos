@@ -1,10 +1,11 @@
 import { LoteoGeoJSONSchema } from "@asociados/shared";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Loteos } from "../../paginas/Loteos";
-import { cargarConfiguracion, reiniciarConfiguracion } from "./configuracion";
+import { renderizar } from "../../pruebas/renderizar";
+import { MapaLoteo } from "./componentes/MapaLoteo";
+import { cargarConfiguracion, reiniciarConfiguracion } from "../../datos/configuracion";
 import { proyectarAPlano } from "./geometria";
 import { Mapa3D } from "./mapa3d/Mapa3D";
 
@@ -69,9 +70,9 @@ describe("configuración", () => {
   });
 });
 
-describe("página del loteo", () => {
+describe("mapa del loteo", () => {
   it("muestra la leyenda con los conteos y abre la ficha al elegir un lote", async () => {
-    render(<Loteos />);
+    renderizar(<MapaLoteo url="/lotes.geojson" />);
     const leyenda = await screen.findByRole("list", { name: "Lotes por estado" });
     expect(leyenda).toHaveTextContent("Disponible 17");
     expect(leyenda).toHaveTextContent("Reservado 3");
@@ -89,7 +90,7 @@ describe("página del loteo", () => {
   });
 
   it("elige lotes con teclado y filtra la tabla por estado", async () => {
-    render(<Loteos />);
+    renderizar(<MapaLoteo url="/lotes.geojson" />);
     const lote = await screen.findByRole("button", { name: /^Lote M2-L03,/ });
     fireEvent.keyDown(lote, { key: "Enter" });
     expect(lote).toHaveAttribute("aria-pressed", "true");
@@ -100,7 +101,7 @@ describe("página del loteo", () => {
   });
 
   it("sin clave de Google no ofrece el 3D ni descarga Cesium", async () => {
-    render(<Loteos />);
+    renderizar(<MapaLoteo url="/lotes.geojson" />);
     await screen.findByRole("list", { name: "Lotes por estado" });
     await act(() => cargarConfiguracion());
     expect(screen.queryByRole("button", { name: "Ver mapa 3D" })).not.toBeInTheDocument();
@@ -110,7 +111,7 @@ describe("página del loteo", () => {
   it("crea el mapa 3D una sola vez, solo al pedirlo, y vuelve al plano si falla", async () => {
     window.ASOCIADOS_CONFIG = { googleMapsKey: "clave-de-prueba", whatsapp: "" };
     vi.mocked(Mapa3D.crear).mockRejectedValue(new Error("403"));
-    render(<Loteos />);
+    renderizar(<MapaLoteo url="/lotes.geojson" />);
     const boton = await screen.findByRole("button", { name: "Ver mapa 3D" });
     expect(Mapa3D.crear).not.toHaveBeenCalled();
 

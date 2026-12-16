@@ -31,4 +31,5 @@ sin salir del cupo gratis, y cómo pasar el plano del agrimensor a GeoJSON: [doc
 
 Documentación: [arquitectura](docs/ARQUITECTURA.md) · [seguridad](docs/SEGURIDAD.md) · [mapa 3D](docs/MAPA-3D.md).
 
-> Estado: Sprint 1 (mapa 3D del loteo).
+> Estado: Sprint 2 (sitio público renovado). Las propiedades son ejemplos en `apps/web/public/propiedades.json`
+> hasta que el Sprint 3 las sirva desde la API.

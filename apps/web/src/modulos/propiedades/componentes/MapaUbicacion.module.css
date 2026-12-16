@@ -1,0 +1,16 @@
+.bloque {
+  display: grid;
+  gap: 8px;
+}
+.mapa {
+  height: 320px;
+  border-radius: var(--radio-l);
+  overflow: hidden;
+  background: var(--gris-200);
+  z-index: 0;
+}
+.nota {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 14px;
+}

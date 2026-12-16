@@ -11,7 +11,7 @@ export interface CriteriosBusqueda {
 export function Buscador({ onBuscar }: { onBuscar: (c: CriteriosBusqueda) => void }) {
   const [criterios, setCriterios] = useState<CriteriosBusqueda>({
     operacion: "venta",
-    tipo: "casa",
+    tipo: "",
     zona: "",
   });
 
@@ -41,10 +41,14 @@ export function Buscador({ onBuscar }: { onBuscar: (c: CriteriosBusqueda) => voi
           value={criterios.tipo}
           onChange={(e) => setCriterios({ ...criterios, tipo: e.target.value })}
         >
+          <option value="">Cualquiera</option>
           <option value="casa">Casa</option>
           <option value="departamento">Departamento</option>
+          <option value="duplex">Dúplex</option>
           <option value="terreno">Terreno</option>
+          <option value="local">Local</option>
           <option value="galpon">Galpón</option>
+          <option value="casa_quinta">Casa quinta</option>
         </select>
       </label>
       <label className={estilos.campo}>

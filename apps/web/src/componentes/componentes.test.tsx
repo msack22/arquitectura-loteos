@@ -52,7 +52,7 @@ describe("Buscador", () => {
     render(<Buscador onBuscar={(c) => (recibido = c)} />);
     fireEvent.change(screen.getByPlaceholderText("Barrio o localidad"), { target: { value: "  Centro " } });
     fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
-    expect(recibido).toEqual({ operacion: "venta", tipo: "casa", zona: "Centro" });
+    expect(recibido).toEqual({ operacion: "venta", tipo: "", zona: "Centro" });
   });
 });
 

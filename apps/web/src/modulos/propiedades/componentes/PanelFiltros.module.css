@@ -1,0 +1,75 @@
+.panel {
+  align-self: start;
+  min-width: 0;
+}
+.alternar {
+  display: none;
+}
+.formulario {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  background: var(--superficie);
+}
+.titulo {
+  margin: 0;
+  font-size: 18px;
+}
+.rango {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rango legend {
+  grid-column: 1 / -1;
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.acciones {
+  display: grid;
+  gap: 8px;
+}
+.cantidad {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: var(--radio-pildora);
+  background: var(--marca);
+  color: var(--blanco);
+  font-size: 12px;
+}
+/* Celular: los filtros se abren con un botón para dejar los resultados a la vista. */
+@media (max-width: 900px) {
+  .alternar {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-pildora);
+    background: var(--superficie);
+    color: var(--texto);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .formulario {
+    display: none;
+    margin-top: 12px;
+  }
+  .abierto {
+    display: grid;
+  }
+  .titulo {
+    display: none;
+  }
+}

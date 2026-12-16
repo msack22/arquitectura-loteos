@@ -1,10 +1,13 @@
+import { filtrosAParametros, OperacionSchema } from "@asociados/shared";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { BotonEnlace } from "../componentes/Boton";
+import { BotonLink } from "../componentes/Boton";
 import { Buscador } from "../componentes/Buscador";
 import { ImagenMarca } from "../componentes/ImagenMarca";
 import { Pestanas } from "../componentes/Pestanas";
 import { TarjetaCategoria, TarjetaPropiedad } from "../componentes/TarjetaPropiedad";
+import { usePropiedades } from "../datos/propiedades";
+import { propsTarjeta, SECCION_OPERACION } from "../modulos/propiedades/presentacion";
 import estilos from "./Inicio.module.css";
 
 const CATEGORIAS = [
@@ -26,22 +29,26 @@ const OPERACIONES = [
 ] as const;
 type Operacion = (typeof OPERACIONES)[number]["id"];
 
-// Datos de ejemplo hasta el Sprint 3 (las propiedades reales vendrán de la API).
-const EJEMPLOS = [1, 2, 3].map((n) => ({
-  titulo: `Propiedad de ejemplo ${n}`,
-  ubicacion: "Gualeguaychú",
-  foto: n === 1 ? "venta-2.jpg" : n === 2 ? "loteos.jpg" : "alquiler.jpg",
-}));
-
 export function Inicio() {
   const navegar = useNavigate();
   const [operacion, setOperacion] = useState<Operacion>("venta");
   const etiqueta = OPERACIONES.find((o) => o.id === operacion)?.etiqueta ?? "";
+  const { data: propiedades = [] } = usePropiedades();
+  const deOperacion = propiedades.filter((p) => p.operacion === operacion && p.estado !== "vendido");
+  // Primero las marcadas como destacadas; si no hay, las más recientes.
+  const destacadas = [...deOperacion]
+    .sort((a, b) => Number(b.destacada) - Number(a.destacada) || b.id - a.id)
+    .slice(0, 3);
 
   return (
     <>
+      <title>Estudios Asociados | Arquitectura, loteos, venta y alquileres en Gualeguaychú</title>
+      <meta
+        name="description"
+        content="Arquitectura, construcción e inmobiliaria en Gualeguaychú. Loteos con plano interactivo, propiedades en venta y alquiler."
+      />
       <section className={estilos.portada}>
-        <ImagenMarca archivo="loteos.jpg" alt="" className={estilos.portadaFoto} />
+        <ImagenMarca archivo="loteos.jpg" alt="" className={estilos.portadaFoto} prioridad />
         <div className={estilos.velo} />
         <div className={`contenedor ${estilos.portadaContenido}`}>
           <p className={estilos.antetitulo}>Gualeguaychú · 20 años de trayectoria</p>
@@ -50,11 +57,11 @@ export function Inicio() {
             Arquitectura, construcción e inmobiliaria con atención profesional y personalizada.
           </p>
           <Buscador
-            onBuscar={(c) =>
-              navegar(
-                `/${c.operacion === "alquiler" ? "alquileres" : c.operacion === "loteo" ? "loteos" : "venta"}?tipo=${encodeURIComponent(c.tipo)}&zona=${encodeURIComponent(c.zona)}`,
-              )
-            }
+            onBuscar={(c) => {
+              const seccion = SECCION_OPERACION[OperacionSchema.catch("venta").parse(c.operacion)];
+              const consulta = filtrosAParametros({ tipo: c.tipo, q: c.zona });
+              navegar(`${seccion.ruta}${consulta.size ? `?${consulta}` : ""}`);
+            }}
           />
         </div>
       </section>
@@ -83,8 +90,8 @@ export function Inicio() {
           />
         </div>
         <div className={estilos.grillaPropiedades}>
-          {EJEMPLOS.map((p) => (
-            <TarjetaPropiedad key={p.titulo} {...p} operacion={etiqueta} precio="Consultar" href="#" />
+          {destacadas.map((p) => (
+            <TarjetaPropiedad key={p.id} {...propsTarjeta(p)} />
           ))}
         </div>
       </section>
@@ -97,7 +104,7 @@ export function Inicio() {
             <p className={estilos.bandaBajada}>
               Mirá cada lote sobre el terreno real, con su superficie, precio y disponibilidad.
             </p>
-            <BotonEnlace href="/loteos">Ver loteos en 3D</BotonEnlace>
+            <BotonLink to="/loteos">Ver loteos</BotonLink>
           </div>
         </div>
       </section>

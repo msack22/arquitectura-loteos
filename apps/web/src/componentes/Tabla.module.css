@@ -1,4 +1,6 @@
 .marco {
+  /* relative: los textos para lectores de pantalla (posición absoluta) quedan dentro del desplazamiento. */
+  position: relative;
   overflow-x: auto;
   border-radius: var(--radio-m);
 }

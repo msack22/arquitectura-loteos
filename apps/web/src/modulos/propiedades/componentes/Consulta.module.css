@@ -1,0 +1,29 @@
+.consulta {
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  background: var(--superficie);
+  box-shadow: var(--sombra-suave);
+}
+.etiqueta {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.precio {
+  margin: 0 0 4px;
+  font-size: 30px;
+  font-weight: 700;
+}
+.nota {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+.nota:empty {
+  display: none;
+}

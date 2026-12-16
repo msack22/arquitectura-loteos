@@ -1,0 +1,152 @@
+.cabecera {
+  padding-block: 32px 24px;
+}
+.migas {
+  margin-bottom: 16px;
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+.migas a {
+  color: var(--texto-suave);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.chips li {
+  padding: 5px 12px;
+  border-radius: var(--radio-pildora);
+  background: var(--gris-100);
+  font-size: 13px;
+  font-weight: 500;
+}
+.disponible {
+  background: #e6f6ed !important;
+  color: var(--texto-disponible);
+}
+.reservado {
+  background: #fdf5dc !important;
+  color: var(--texto-reservado);
+}
+.vendido,
+.alquilado {
+  background: #fbeaea !important;
+  color: var(--texto-vendido);
+}
+.titulo {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 40px);
+  line-height: 1.15;
+}
+.ubicacion {
+  margin: 8px 0 0;
+  color: var(--texto-suave);
+  font-size: 17px;
+}
+.cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 40px;
+  align-items: start;
+}
+.principal {
+  display: grid;
+  gap: 32px;
+  min-width: 0;
+}
+.principal h2,
+.seccionAncha h2 {
+  margin: 0 0 12px;
+  font-size: 24px;
+}
+.parrafo {
+  margin: 0 0 12px;
+  font-size: 17px;
+  line-height: 1.65;
+}
+.lateral {
+  position: sticky;
+  top: 24px;
+}
+.datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  margin: 0;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  overflow: hidden;
+  background: var(--superficie);
+}
+/* Líneas entre celdas sin pintar el hueco que queda al final de la grilla. */
+.datos div {
+  padding: 12px 16px;
+  box-shadow:
+    1px 0 0 var(--borde),
+    0 1px 0 var(--borde);
+}
+.datos dt {
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+.datos dd {
+  margin: 2px 0 0;
+  font-weight: 500;
+}
+.servicios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.servicios li {
+  padding: 8px 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pildora);
+}
+.servicios li::before {
+  content: "✓";
+  margin-right: 8px;
+  color: var(--texto-disponible);
+  font-weight: 700;
+}
+.seccionAncha {
+  padding-top: 48px;
+}
+.ayuda {
+  margin: -4px 0 16px;
+  color: var(--texto-suave);
+}
+.otras {
+  padding-bottom: 80px;
+}
+.grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
+}
+@media (max-width: 900px) {
+  .cuerpo {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  /* Celular: galería, después precio y WhatsApp, y después el resto. */
+  .principal {
+    display: contents;
+  }
+  .principal > * {
+    order: 2;
+  }
+  .principal > :first-child {
+    order: 0;
+  }
+  .lateral {
+    position: static;
+    order: 1;
+  }
+}

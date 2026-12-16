@@ -1,0 +1,46 @@
+.encabezado {
+  position: relative;
+  overflow: hidden;
+  background: var(--gris-800);
+  color: var(--blanco);
+}
+.foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.velo {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(31 31 30 / 0.85), rgb(31 31 30 / 0.45));
+}
+.contenido {
+  position: relative;
+  padding-block: 64px 48px;
+}
+.antetitulo {
+  margin: 0 0 8px;
+  color: var(--gris-300);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.titulo {
+  margin: 0;
+  font-size: clamp(32px, 5vw, 52px);
+  line-height: 1.1;
+}
+.bajada {
+  max-width: 640px;
+  margin: 12px 0 0;
+  color: var(--gris-200);
+  font-size: 17px;
+  line-height: 1.5;
+}
+@media (max-width: 640px) {
+  .contenido {
+    padding-block: 40px 32px;
+  }
+}

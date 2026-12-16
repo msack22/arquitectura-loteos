@@ -102,7 +102,7 @@ El sitio lee los lotes de `apps/web/public/lotes.geojson`. Para armarlo desde el
    - polígonos abiertos;
    - ids repetidos.
 
-Para volver a generar el loteo de ejemplo en otro lugar: `npm run lotes -- --lat -33.03 --lon -58.57`.
+Para volver a generar el loteo de ejemplo en otro lugar: `npm run lotes -- --lat=-33.03 --lon=-58.57` (con `=`, porque las coordenadas son negativas).
 
 ## 4. Actualizar la versión de Cesium
 

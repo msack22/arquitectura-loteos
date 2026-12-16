@@ -1,6 +1,7 @@
 .tarjeta {
   position: relative;
-  display: block;
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--borde);
   border-radius: var(--radio-l);
   overflow: hidden;
@@ -36,9 +37,36 @@
   letter-spacing: 1px;
   text-transform: uppercase;
 }
+.estado {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 6px 10px;
+  border-radius: var(--radio-pildora);
+  background: rgb(31 31 30 / 0.85);
+  color: var(--blanco);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.sinFoto {
+  background: var(--gris-200);
+}
+.datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--texto-suave);
+  font-size: 14px;
+}
 .cuerpo {
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: 8px;
   padding: 18px;
 }
@@ -68,7 +96,7 @@
   justify-content: space-between;
   align-items: center;
   padding-top: 12px;
-  margin-top: 4px;
+  margin-top: auto; /* el precio queda abajo aunque los títulos tengan distinto largo */
   border-top: 1px solid var(--borde);
 }
 .precio {

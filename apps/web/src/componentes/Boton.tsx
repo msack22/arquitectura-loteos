@@ -1,4 +1,5 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
+import { Link, type LinkProps } from "react-router";
 import estilos from "./Boton.module.css";
 
 type Variante = "primario" | "secundario" | "fantasma" | "whatsapp";
@@ -36,4 +37,9 @@ export function BotonEnlace({
   ...resto
 }: Comunes & AnchorHTMLAttributes<HTMLAnchorElement>) {
   return <a className={clases({ variante, tamano, anchoCompleto }, className)} {...resto} />;
+}
+
+/** Mismo aspecto que Boton, para navegar dentro del sitio sin recargar la página. */
+export function BotonLink({ variante, tamano, anchoCompleto, className, ...resto }: Comunes & LinkProps) {
+  return <Link className={clases({ variante, tamano, anchoCompleto }, className)} {...resto} />;
 }

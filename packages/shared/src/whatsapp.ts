@@ -16,3 +16,7 @@ export function linkWhatsApp(numero: string, mensaje: string): string | null {
 export function mensajeConsultaLote(lote: Pick<Lote, "id" | "manzana" | "lote">, loteo: string): string {
   return `Hola, quiero consultar por el lote ${lote.id} (manzana ${lote.manzana}, lote ${lote.lote}) del ${loteo}.`;
 }
+
+export function mensajeConsultaPropiedad(p: { id: number; titulo: string }): string {
+  return `Hola, quiero consultar por "${p.titulo}" (ref. ${p.id}).`;
+}

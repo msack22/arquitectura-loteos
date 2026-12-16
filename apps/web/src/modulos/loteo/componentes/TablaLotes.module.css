@@ -3,6 +3,10 @@
   gap: 16px;
   justify-items: start;
 }
+.bloque > * {
+  max-width: 100%;
+  min-width: 0;
+}
 .bloque > :last-child {
   justify-self: stretch;
 }

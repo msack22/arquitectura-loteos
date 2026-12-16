@@ -1,0 +1,32 @@
+.bloque {
+  display: grid;
+  gap: 16px;
+}
+/* Sin esto, la tabla ancha estira la página en el celular en vez de desplazarse dentro de su marco. */
+.bloque > * {
+  min-width: 0;
+}
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  min-height: 48px;
+}
+.nota {
+  color: var(--gris-600);
+  font-size: 14px;
+}
+.mapa {
+  position: relative;
+  height: min(72vh, 640px);
+  min-height: 460px;
+  overflow: hidden;
+  border-radius: var(--radio-l);
+  box-shadow: var(--sombra-tarjeta);
+  scroll-margin-top: 16px;
+}
+.subtitulo {
+  margin: 24px 0 0;
+  font-size: 22px;
+}

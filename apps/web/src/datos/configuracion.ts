@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
 /** Lo que el sitio lee de `public/config.js`. Todo es público: ese archivo lo ve cualquiera. */
@@ -55,4 +56,11 @@ async function inyectarConfigJs(): Promise<void> {
 /** Solo para pruebas. */
 export function reiniciarConfiguracion() {
   promesa = null;
+}
+
+/** Configuración del sitio (WhatsApp, clave del mapa 3D). null mientras carga. */
+export function useConfiguracion(): ConfigSitio | null {
+  return (
+    useQuery({ queryKey: ["configuracion"], queryFn: cargarConfiguracion, staleTime: Infinity }).data ?? null
+  );
 }

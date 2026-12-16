@@ -94,9 +94,11 @@ export function Estilos() {
             titulo="Propiedad de ejemplo"
             ubicacion="Gualeguaychú"
             operacion="Venta"
-            precio="Consultar"
-            href="#"
-            foto="venta-2.jpg"
+            estado="Reservado"
+            precio="US$ 95.000"
+            href="/estilos"
+            foto={{ url: "/marca/venta-2.jpg", alt: "" }}
+            datos={["62 m²", "1 dorm.", "1 baño"]}
           />
         </div>
       </section>
