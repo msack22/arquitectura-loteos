@@ -131,7 +131,7 @@ indices (ICC, CAC, IPC, ICL por mes) · tipo_cambio (por fecha)
 
 ## 4. Sprints
 
-Sprints de **2 semanas**. Cada uno termina con algo usable y una demo.
+Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una demo.
 
 ### Sprint 0 — Base del repo y sistema visual de la marca
 - Monorepo con npm workspaces: `apps/web`, `apps/api`, `packages/shared`.
@@ -207,7 +207,19 @@ Sprints de **2 semanas**. Cada uno termina con algo usable y una demo.
 - Cálculo automático del próximo ajuste, cobros y avisos de vencimiento.
 - **Listo cuando:** el ajuste del próximo período se calcula solo y se avisa.
 
-### Sprint 10 — Salida a producción
+### Sprint 10 — Asistente de búsqueda (chatbot)
+- Chat flotante en el sitio público para encontrar lotes, terrenos, casas en venta y alquileres, que deriva a WhatsApp.
+- Backend Node con **LangChain.js** (gratis, código abierto) y herramientas de búsqueda de solo lectura validadas con Zod;
+  respuesta en streaming.
+- Modelo: **NVIDIA NIM** gratuito (el mismo de Servicio Integral), vía `ChatOpenAI` apuntando a la API de NVIDIA, con
+  lista de modelos de respaldo y derivación a WhatsApp si no responde. Configurable por variables de entorno.
+- Antes de producción: confirmar que los términos de NVIDIA permiten el uso público (el acceso gratis es para
+  prototipos) o pasar a un endpoint pago.
+- Resalta en el mapa los lotes que menciona; nunca inventa precios ni disponibilidad.
+- Prompt completo: [docs/prompts/asistente-de-busqueda.md](docs/prompts/asistente-de-busqueda.md).
+- **Listo cuando:** pasa el set de 30 preguntas de evaluación sin datos inventados y cada conversación termina con un link de WhatsApp.
+
+### Sprint 11 — Salida a producción
 - Deploy (web estática + API + Postgres gestionado + almacenamiento S3), dominio y HTTPS, redirecciones desde las URLs actuales.
 - Backups diarios con prueba de restauración, logs y monitoreo.
 - Revisión de seguridad (permisos por rol, subida de archivos, headers, dependencias).
@@ -234,6 +246,7 @@ PLAN-DE-DESARROLLO.md
 
 | Riesgo | Mitigación |
 |---|---|
+| La API gratis de NVIDIA no permite uso en producción, se cae o limita (≈40 consultas/min). | Modelos de respaldo, derivación a WhatsApp, y revisión de términos antes del Sprint 11; el modelo se cambia por variables de entorno. |
 | Pasar el cupo gratis de Google (1.000 sesiones/mes). | Carga diferida, tope diario de cuota, alerta de USD 1, vista 2D de respaldo. |
 | Google cambia precios o términos. | La capa 3D está aislada en un componente; se puede cambiar de proveedor sin tocar el resto. |
 | La API de Cesium cambia entre versiones. | Versión fijada en el CDN; se actualiza a mano con prueba en el navegador. |
@@ -254,3 +267,5 @@ PLAN-DE-DESARROLLO.md
 - Google, precios de Maps Platform: https://developers.google.com/maps/billing-and-pricing/pricing
 - Google, políticas de Map Tiles API: https://developers.google.com/maps/documentation/tile/policies
 - Software para estudios: https://monograph.com/blog/project-delivery-software-architects
+- NVIDIA NIM, acceso gratuito: https://build.nvidia.com
+- LangChain.js v1, `createAgent`: https://docs.langchain.com/oss/javascript/migrate/langchain-v1
