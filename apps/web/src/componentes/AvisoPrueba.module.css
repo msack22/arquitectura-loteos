@@ -1,0 +1,19 @@
+.aviso {
+  margin: 0;
+  padding: 0.45rem 1rem;
+  background: var(--gris-900);
+  color: var(--blanco);
+  font-size: 0.85rem;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.aviso a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.contenido {
+  position: relative;
+}

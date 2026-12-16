@@ -6,9 +6,11 @@ import { Consultas } from "./paginas/Consultas";
 import { Contactos } from "./paginas/Contactos";
 import { EditarProyecto } from "./paginas/EditarProyecto";
 import { EditarPropiedad } from "./paginas/EditarPropiedad";
+import { Indices } from "./paginas/Indices";
 import { Ingresar } from "./paginas/Ingresar";
 import { Loteo } from "./paginas/Loteo";
 import { Loteos } from "./paginas/Loteos";
+import { Presupuesto } from "./paginas/Presupuesto";
 import { Propiedades } from "./paginas/Propiedades";
 import { Proyecto } from "./paginas/Proyecto";
 import { Proyectos } from "./paginas/Proyectos";
@@ -37,6 +39,8 @@ export default function RutasPanel() {
         <Route path="proyectos/nuevo" element={<EditarProyecto />} />
         <Route path="proyectos/:id" element={<Proyecto />} />
         <Route path="proyectos/:id/editar" element={<EditarProyecto />} />
+        <Route path="presupuestos/:id" element={<Presupuesto />} />
+        <Route path="indices" element={<Indices />} />
         <Route path="contactos" element={<Contactos />} />
         <Route path="*" element={<Inicio />} />
       </Route>

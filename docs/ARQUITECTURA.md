@@ -26,7 +26,9 @@ Reglas:
 - `dominio` no importa nada de `infraestructura` ni de `http`.
 - `aplicacion` conoce **interfaces** (puertos), nunca clases concretas de infraestructura.
 - Un módulo no lee las tablas de otro: le pide datos por un caso de uso o reacciona a un evento.
-- `packages/shared` tiene solo lo que comparten front y back: esquemas Zod de entrada y salida (DTOs) y enums.
+- `packages/shared` tiene solo lo que comparten front y back: esquemas Zod de entrada y salida (DTOs), enums y
+  funciones puras de presentación o cálculo (por ejemplo, `calcularPresupuesto`: el panel muestra los totales mientras
+  se edita y la API recalcula siempre con la misma función, sin confiar en lo que manda el navegador).
 
 ## 2. Principios SOLID aplicados
 
@@ -49,15 +51,16 @@ En el frontend:
 | Patrón | Dónde | Por qué |
 |---|---|---|
 | **Repository** | Acceso a datos de cada módulo | Aísla SQL/PostGIS; permite probar casos de uso con repositorios en memoria. |
-| **Strategy** | Ajustes de alquiler (IPC, ICL, porcentaje fijo); cálculo de honorarios por etapa; actualización de presupuestos por índice (ICC, CAC) | Las reglas cambian y se agregan sin tocar el resto. |
+| **Strategy** | Ajustes de alquiler (IPC, ICL, porcentaje fijo); cálculo de honorarios por etapa; actualización de presupuestos (ICC, CAC o porcentaje) | Las reglas cambian y se agregan sin tocar el resto. |
 | **State** (máquina de estados) | Estado del lote (disponible → reservado → vendido, con vencimiento de reserva); etapas del proyecto; estado de trámites | Las transiciones inválidas se rechazan en el dominio, no en la pantalla. |
 | **Adapter** | NVIDIA vía LangChain, almacenamiento S3/MinIO, Google 3D Tiles, link de WhatsApp, índices INDEC/BCRA | Cada servicio externo queda detrás de un puerto propio. |
 | **Factory** | Crear el proveedor de IA, el almacenamiento o el proveedor del mapa según la configuración | Un solo lugar decide; el resto no sabe cuál se usa. |
 | **Chain of Responsibility** | Respaldo de IA: modelo principal → modelos alternativos → derivar a WhatsApp | Agrega o saca eslabones sin reescribir. |
 | **Observer** (eventos de dominio) | `LoteReservado`, `GastoRegistrado`, `TramiteAprobado`, `VisitaRegistrada` → avisos y auditoría | Los módulos no se llaman entre sí; reaccionan a eventos. Bus en memoria al principio. |
-| **Fuentes de la línea de tiempo** (Composite de lectura) | Puerto `FuenteLineaDeTiempo`: proyectos aporta alta, etapas y cobros; hitos, los suyos; trámites (Sprint 7) y obra (Sprint 8) suman su fuente en `contenedor.ts` | La línea de tiempo **no se guarda**: se arma cada vez desde los datos. Si se corrige una fecha, la línea se corrige sola, y no hay dos copias que se desincronicen. (Decidido en el Sprint 4; antes figuraba como consumidor de eventos.) |
+| **Fuentes de la línea de tiempo** (Composite de lectura) | Puerto `FuenteLineaDeTiempo`: proyectos aporta alta, etapas y cobros; hitos, los suyos; presupuestos, envíos y respuestas; trámites (Sprint 7) y obra (Sprint 8) suman su fuente en `contenedor.ts` | La línea de tiempo **no se guarda**: se arma cada vez desde los datos. Si se corrige una fecha, la línea se corrige sola, y no hay dos copias que se desincronicen. (Decidido en el Sprint 4; antes figuraba como consumidor de eventos.) |
 | **Bloqueo optimista** | Lotes (compara los valores leídos) y proyectos (columna `version`) | Dos personas editando a la vez: el segundo cambio no pisa al primero, recibe 409 y recarga. |
 | **Facade** | `Asistente` (oculta LangChain y herramientas); `Mapa3D` en el front (oculta Cesium) | El resto del sistema usa una interfaz simple y estable. |
+| **Documento por versión** | Versiones de presupuesto: rubros e ítems en jsonb, con referencias estables | Se leen y guardan siempre juntos; una versión enviada no cambia. Las referencias permiten comparar versiones y asociar gastos (Sprint 6) aunque cambie el nombre del rubro. |
 | **Unit of Work** | Casos de uso que tocan varias tablas (certificado + ítems) | Todo o nada en una transacción. |
 | **DTO + validación en el borde** | Esquemas Zod en `packages/shared` | Lo que entra y sale se valida una vez y se tipa en ambos lados. |
 | **Compound components** | `Pestanas`, `Tabla`, `Buscador` en el front | Componentes flexibles sin props infinitas. |

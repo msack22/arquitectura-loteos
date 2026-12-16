@@ -43,4 +43,4 @@ sin salir del cupo gratis, y cómo pasar el plano del agrimensor a GeoJSON: [doc
 
 Documentación: [arquitectura](docs/ARQUITECTURA.md) · [seguridad](docs/SEGURIDAD.md) · [mapa 3D](docs/MAPA-3D.md).
 
-> Estado: Sprint 4 (proyectos de arquitectura con etapas, honorarios, cobros y línea de tiempo; contactos). Los datos de ejemplo son inventados.
+> Estado: Sprint 5 (presupuestos con versiones, actualización por ICC/CAC, comparación y PDF; antes: proyectos, etapas, honorarios, cobros, línea de tiempo y contactos). Los datos de ejemplo son inventados.

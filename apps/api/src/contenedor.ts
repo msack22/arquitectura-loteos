@@ -1,7 +1,7 @@
 import type { Config } from "./config.ts";
 import { crearPool } from "./compartido/postgres.ts";
 import { fechaEnArgentina, relojDelSistema, type Reloj } from "./compartido/reloj.ts";
-import { cargarDatosEjemplo, cargarProyectoEjemplo } from "./datosEjemplo.ts";
+import { cargarDatosEjemplo, cargarPresupuestoEjemplo, cargarProyectoEjemplo } from "./datosEjemplo.ts";
 import { SubirFoto, type Almacenamiento } from "./modulos/archivos/aplicacion/subirFoto.ts";
 import { AlmacenamientoEnDisco } from "./modulos/archivos/infraestructura/disco.ts";
 import type {
@@ -59,6 +59,35 @@ import type {
 } from "./modulos/proyectos/aplicacion/puertos.ts";
 import { HitosEnMemoria, ProyectosEnMemoria } from "./modulos/proyectos/infraestructura/memoria.ts";
 import { HitosPostgres, ProyectosPostgres } from "./modulos/proyectos/infraestructura/postgres.ts";
+import {
+  BorrarTipoCambio,
+  BorrarValorIndice,
+  GuardarTipoCambio,
+  GuardarValorIndice,
+  VerIndices,
+} from "./modulos/indices/aplicacion/casosDeUso.ts";
+import type { RepositorioIndices } from "./modulos/indices/aplicacion/puertos.ts";
+import { IndicesEnMemoria, IndicesPostgres } from "./modulos/indices/infraestructura/repositorios.ts";
+import {
+  CambiarEstadoVersion,
+  CompararVersiones,
+  CrearPresupuesto,
+  CrearVersion,
+  EmitirPdf,
+  GuardarVersion,
+  ListarPresupuestos,
+  ObtenerPresupuesto,
+  VerVersion,
+} from "./modulos/presupuestos/aplicacion/casosDeUso.ts";
+import { FuentePresupuestos } from "./modulos/presupuestos/aplicacion/fuente.ts";
+import type {
+  ConsultaProyectos,
+  GeneradorPdf,
+  RepositorioPresupuestos,
+} from "./modulos/presupuestos/aplicacion/puertos.ts";
+import { PresupuestosEnMemoria } from "./modulos/presupuestos/infraestructura/memoria.ts";
+import { PdfkitPresupuestos } from "./modulos/presupuestos/infraestructura/pdfkit.ts";
+import { PresupuestosPostgres } from "./modulos/presupuestos/infraestructura/postgres.ts";
 import { ConsultarSalud } from "./modulos/salud/aplicacion/consultarSalud.ts";
 import type { VerificadorBase } from "./modulos/salud/aplicacion/puertos.ts";
 import { VerificadorPostgres, VerificadorSinBase } from "./modulos/salud/infraestructura/verificadores.ts";
@@ -76,6 +105,8 @@ export interface Repositorios {
   contactos: RepositorioContactos;
   proyectos: EditorProyectos;
   hitos: RepositorioHitos;
+  indices: RepositorioIndices;
+  presupuestos: RepositorioPresupuestos;
 }
 
 export interface Sustituciones {
@@ -85,6 +116,7 @@ export interface Sustituciones {
   hasher?: Hasher;
   limitador?: LimitadorIntentos;
   almacenamiento?: Almacenamiento;
+  pdf?: GeneradorPdf;
 }
 
 export function crearContenedor(config: Config, s: Sustituciones = {}) {
@@ -101,6 +133,8 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           contactos: new ContactosPostgres(pool),
           proyectos: new ProyectosPostgres(pool),
           hitos: new HitosPostgres(pool),
+          indices: new IndicesPostgres(pool),
+          presupuestos: new PresupuestosPostgres(pool),
         }
       : {
           usuarios: new UsuariosEnMemoria(),
@@ -111,6 +145,8 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           contactos: new ContactosEnMemoria(),
           proyectos: new ProyectosEnMemoria(),
           hitos: new HitosEnMemoria(),
+          indices: new IndicesEnMemoria(),
+          presupuestos: new PresupuestosEnMemoria(),
         });
   const reloj = s.reloj ?? relojDelSistema;
   const hasher = s.hasher ?? new HasherArgon2();
@@ -127,7 +163,11 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
   };
   const { proyectos: rp, hitos, contactos } = repos;
   // Fuentes de la línea de tiempo: los módulos de trámites (Sprint 7) y obra (Sprint 8) suman la suya acá.
-  const fuentesLineaDeTiempo = [fuenteDelProyecto, new FuenteHitos(hitos)];
+  const fuentesLineaDeTiempo = [
+    fuenteDelProyecto,
+    new FuenteHitos(hitos),
+    new FuentePresupuestos(repos.presupuestos),
+  ];
   const casosContactos = { listar: new ListarContactos(contactos), guardar: new GuardarContacto(contactos) };
   const proyectos = {
     listar: new ListarProyectos(rp, contactos),
@@ -140,6 +180,44 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     agregarHito: new AgregarHito(rp, hitos, contactos, reloj),
     borrarHito: new BorrarHito(rp, hitos, contactos, reloj),
     lineaDeTiempo: new VerLineaDeTiempo(rp, fuentesLineaDeTiempo, reloj),
+  };
+
+  // Adaptador hacia proyectos, contactos y loteos: lo que el presupuesto muestra del proyecto (y el PDF).
+  const datosProyecto: ConsultaProyectos = {
+    datos: async (id) => {
+      const a = await rp.obtener(id);
+      if (!a) return null;
+      const p = a.proyecto;
+      const u = p.ubicacion;
+      const [cliente, loteo] = await Promise.all([
+        contactos.obtener(p.cliente_id),
+        u.tipo === "lote" ? repos.propiedades.obtener(u.propiedad_id) : null,
+      ]);
+      const ubicacion =
+        u.tipo === "direccion"
+          ? `${u.direccion}, ${u.localidad}`
+          : `${loteo?.titulo ?? "Loteo"}, lote ${u.lote_id}`;
+      return { id, nombre: p.nombre, cliente: cliente?.nombre ?? "—", ubicacion };
+    },
+  };
+  const { presupuestos: rps, indices: ri } = repos;
+  const presupuestos = {
+    listar: new ListarPresupuestos(rps, datosProyecto),
+    crear: new CrearPresupuesto(rps, datosProyecto, ri, reloj),
+    obtener: new ObtenerPresupuesto(rps, datosProyecto),
+    verVersion: new VerVersion(rps, datosProyecto),
+    guardarVersion: new GuardarVersion(rps, datosProyecto),
+    crearVersion: new CrearVersion(rps, datosProyecto, ri, reloj),
+    cambiarEstado: new CambiarEstadoVersion(rps, datosProyecto, reloj),
+    comparar: new CompararVersiones(rps, datosProyecto),
+    pdf: new EmitirPdf(rps, datosProyecto, s.pdf ?? new PdfkitPresupuestos()),
+  };
+  const indices = {
+    ver: new VerIndices(ri),
+    guardarValor: new GuardarValorIndice(ri, reloj),
+    borrarValor: new BorrarValorIndice(ri),
+    guardarTipoCambio: new GuardarTipoCambio(ri, reloj),
+    borrarTipoCambio: new BorrarTipoCambio(ri),
   };
 
   return {
@@ -174,12 +252,15 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     fotos: { subir: new SubirFoto(almacenamiento), almacenamiento },
     contactos: casosContactos,
     proyectos,
+    presupuestos,
+    indices,
 
     /** Sin base: carga los ejemplos y el usuario de desarrollo (si está en .env). */
     async preparar() {
       if (pool || s.repositorios) return;
       await cargarDatosEjemplo(repos.propiedades, importarPlano);
       await cargarProyectoEjemplo(proyectos, casosContactos.guardar, fechaEnArgentina(reloj.ahora()));
+      await cargarPresupuestoEjemplo(ri, presupuestos, fechaEnArgentina(reloj.ahora()));
       if (config.USUARIO_DESARROLLO_EMAIL && config.USUARIO_DESARROLLO_CONTRASENA) {
         await repos.usuarios.crear({
           email: config.USUARIO_DESARROLLO_EMAIL.toLowerCase(),

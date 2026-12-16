@@ -11,6 +11,8 @@ import { ContactosEnMemoria } from "../src/modulos/contactos/infraestructura/rep
 import { LoteosEnMemoria } from "../src/modulos/loteos/infraestructura/memoria.ts";
 import { PropiedadesEnMemoria } from "../src/modulos/propiedades/infraestructura/memoria.ts";
 import { HitosEnMemoria, ProyectosEnMemoria } from "../src/modulos/proyectos/infraestructura/memoria.ts";
+import { IndicesEnMemoria } from "../src/modulos/indices/infraestructura/repositorios.ts";
+import { PresupuestosEnMemoria } from "../src/modulos/presupuestos/infraestructura/memoria.ts";
 
 export const HOY = "2026-12-16";
 export const config = cargarConfig({ NODE_ENV: "test", LOG_LEVEL: "silent" });
@@ -44,6 +46,8 @@ export async function crearAppDePrueba() {
     contactos: new ContactosEnMemoria(),
     proyectos: new ProyectosEnMemoria(),
     hitos: new HitosEnMemoria(),
+    indices: new IndicesEnMemoria(),
+    presupuestos: new PresupuestosEnMemoria(),
   };
   for (const rol of ["admin", "arquitectura", "ventas", "cliente"] as Rol[]) {
     await repositorios.usuarios.crear({

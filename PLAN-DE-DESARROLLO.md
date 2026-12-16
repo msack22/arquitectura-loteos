@@ -203,6 +203,13 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
 - USD y pesos con tipo de cambio por fecha; actualización por índice ICC/CAC; versiones comparables.
 - PDF para el cliente con el estilo del estudio; aprobación del cliente.
 - **Listo cuando:** se emite un PDF y se comparan dos versiones del mismo presupuesto.
+- **Hecho:** módulos `presupuestos` e `indices` (migración `003_presupuestos.sql`). Cada versión es un documento
+  (rubros e ítems en jsonb, validados al leer) con referencias estables para compararla con otras y, en el Sprint 6,
+  asociar gastos a rubros. Plantilla "Vivienda" con 15 rubros habituales. Estados: borrador → enviado (queda fija) →
+  aprobado o rechazado. Versión nueva copiando otra, sin cambios o actualizada por ICC, CAC o porcentaje
+  (estrategias; el ICC y el CAC solo para pesos). Índices por mes y tipo de cambio por día se cargan en el panel.
+  PDF con la marca del estudio (pdfkit) y comparación por rubro e ítem. Los envíos y respuestas aparecen en la línea
+  de tiempo del proyecto (una fuente más).
 
 ### Sprint 6 — Gastos y certificados
 - Gastos asociados a proyecto y rubro, con proveedor y foto del comprobante.

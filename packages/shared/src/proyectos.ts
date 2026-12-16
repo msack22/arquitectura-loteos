@@ -282,6 +282,7 @@ export const TIPOS_EVENTO = [
   "etapa_prevista",
   "cobro",
   "hito",
+  "presupuesto",
 ] as const;
 export const TipoEventoSchema = z.enum(TIPOS_EVENTO);
 export type TipoEvento = z.infer<typeof TipoEventoSchema>;
@@ -300,8 +301,12 @@ export const EventoLineaDeTiempoSchema = z.object({
 export type EventoLineaDeTiempo = z.infer<typeof EventoLineaDeTiempoSchema>;
 export const LineaDeTiempoSchema = z.array(EventoLineaDeTiempoSchema);
 
-const formatoMonto = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
+const enteros = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
+const conCentavos = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** "1.500" o "250.000,50": sin decimales si es entero; si no, siempre con dos (nunca "250.000,5"). */
+export const textoImporte = (n: number) =>
+  Math.abs(n - Math.round(n)) < 0.005 ? enteros.format(Math.round(n)) : conCentavos.format(n);
 
 /** "US$ 1.500" o "$ 250.000,50". */
-export const textoDinero = (d: Dinero) =>
-  `${d.moneda === "USD" ? "US$" : "$"} ${formatoMonto.format(d.monto)}`;
+export const textoDinero = (d: Dinero) => `${d.moneda === "USD" ? "US$" : "$"} ${textoImporte(d.monto)}`;

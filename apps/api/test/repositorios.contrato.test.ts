@@ -25,6 +25,10 @@ import { PropiedadesEnMemoria } from "../src/modulos/propiedades/infraestructura
 import { PropiedadesPostgres } from "../src/modulos/propiedades/infraestructura/postgres.ts";
 import { etapasIniciales } from "../src/modulos/proyectos/dominio/proyecto.ts";
 import { HitosEnMemoria, ProyectosEnMemoria } from "../src/modulos/proyectos/infraestructura/memoria.ts";
+import { IndicesEnMemoria, IndicesPostgres } from "../src/modulos/indices/infraestructura/repositorios.ts";
+import { PresupuestosEnMemoria } from "../src/modulos/presupuestos/infraestructura/memoria.ts";
+import { PresupuestosPostgres } from "../src/modulos/presupuestos/infraestructura/postgres.ts";
+import type { VersionGuardada } from "../src/modulos/presupuestos/dominio/presupuesto.ts";
 import { HitosPostgres, ProyectosPostgres } from "../src/modulos/proyectos/infraestructura/postgres.ts";
 
 const URL_PRUEBA = process.env.TEST_DATABASE_URL;
@@ -270,6 +274,124 @@ function contrato(nombre: string, crear: () => Promise<Repositorios>) {
       expect(await r.hitos.borrar(id, h2.id)).toBe(false);
       expect(await r.hitos.listar(id)).toEqual([h1]);
     });
+
+    it("índices: guarda, reemplaza, lista ordenado y borra", async () => {
+      await r.indices.guardarValor({ serie: "ICC", periodo: "2026-11", valor: 104.9 }, "Persona");
+      await r.indices.guardarValor({ serie: "ICC", periodo: "2026-10", valor: 102 }, "Persona");
+      await r.indices.guardarValor({ serie: "ICC", periodo: "2026-10", valor: 102.4 }, "Persona");
+      await r.indices.guardarValor({ serie: "CAC", periodo: "2026-10", valor: 9000 }, "Persona");
+      await r.indices.guardarTipoCambio({ fecha: "2026-12-10", ars_por_usd: 1010.5 }, "Persona");
+      await r.indices.guardarTipoCambio({ fecha: "2026-12-01", ars_por_usd: 1000 }, "Persona");
+      expect(await r.indices.listar()).toEqual({
+        valores: [
+          { serie: "CAC", periodo: "2026-10", valor: 9000 },
+          { serie: "ICC", periodo: "2026-10", valor: 102.4 },
+          { serie: "ICC", periodo: "2026-11", valor: 104.9 },
+        ],
+        tipos_cambio: [
+          { fecha: "2026-12-01", ars_por_usd: 1000 },
+          { fecha: "2026-12-10", ars_por_usd: 1010.5 },
+        ],
+      });
+      expect(await r.indices.borrarValor("CAC", "2026-10")).toBe(true);
+      expect(await r.indices.borrarValor("CAC", "2026-10")).toBe(false);
+      expect(await r.indices.borrarTipoCambio("2026-12-01")).toBe(true);
+      expect(await r.indices.borrarTipoCambio("2026-12-01")).toBe(false);
+      expect((await r.indices.listar()).valores).toHaveLength(2);
+    });
+
+    it("presupuestos: crea con versión, agrega versiones y guarda con revisión", async () => {
+      const cliente = await r.contactos.crear({
+        tipo: "cliente",
+        nombre: "Cliente",
+        telefono: null,
+        email: null,
+        cuit: null,
+        notas: null,
+      });
+      const proyectoId = await r.proyectos.crear(
+        {
+          nombre: "Casa",
+          cliente_id: cliente.id,
+          ubicacion: { tipo: "direccion", direccion: "Calle Falsa 123", localidad: "Gualeguaychú" },
+          tipo_obra: "vivienda",
+          superficie_m2: null,
+          estado: "activo",
+          honorario_total: null,
+          notas: null,
+        },
+        etapasIniciales(),
+        "2026-12-01T12:00:00.000Z",
+      );
+      const v1: VersionGuardada = {
+        numero: 1,
+        revision: 1,
+        estado: "borrador",
+        moneda: "ARS",
+        fecha: "2026-12-01",
+        tipo_cambio: { fecha: "2026-11-30", ars_por_usd: 1000.5 },
+        gastos_generales_pct: 15,
+        iva_pct: 10.5,
+        notas: null,
+        rubros: [
+          {
+            ref: "r1",
+            nombre: "Mampostería",
+            items: [
+              {
+                ref: "i1",
+                descripcion: "Muro",
+                unidad: "m2",
+                cantidad: 10.5,
+                precio_materiales: 1000.25,
+                precio_mano_obra: 500,
+              },
+            ],
+          },
+        ],
+        origen: null,
+        creada_por: "Persona",
+        creada_el: "2026-12-01T12:00:00.000Z",
+        enviada_el: null,
+        respondida_el: null,
+        estado_nota: null,
+        estado_por: null,
+      };
+      const id = await r.presupuestos.crear({
+        proyecto_id: proyectoId,
+        titulo: "Obra",
+        creado_el: "2026-12-01T12:00:00.000Z",
+        versiones: [v1],
+      });
+      const leido = await r.presupuestos.obtener(id);
+      expect(leido).toEqual({
+        id,
+        proyecto_id: proyectoId,
+        titulo: "Obra",
+        creado_el: "2026-12-01T12:00:00.000Z",
+        versiones: [v1],
+      });
+      expect(await r.presupuestos.obtener(99999)).toBeNull();
+
+      const enviada = { ...v1, revision: 2, estado: "enviado" as const, enviada_el: "2026-12-02" };
+      expect(await r.presupuestos.guardarVersion(id, 1, enviada)).toBe(true);
+      expect(await r.presupuestos.guardarVersion(id, 1, enviada)).toBe(false); // revisión vieja
+
+      const v2: VersionGuardada = {
+        ...v1,
+        numero: 2,
+        tipo_cambio: null,
+        origen: { desde: 1, actualizacion: { tipo: "porcentaje", porcentaje: 5 }, factor: 1.05 },
+      };
+      expect(await r.presupuestos.agregarVersion(id, v2)).toBe(true);
+      expect(await r.presupuestos.agregarVersion(id, v2)).toBe(false); // ese número ya existe
+      expect(await r.presupuestos.agregarVersion(99999, v2)).toBe(false);
+
+      const lista = await r.presupuestos.listarDeProyecto(proyectoId);
+      expect(lista).toHaveLength(1);
+      expect(lista[0]!.versiones).toEqual([enviada, v2]);
+      expect(await r.presupuestos.listarDeProyecto(99999)).toEqual([]);
+    });
   });
 }
 
@@ -282,6 +404,8 @@ contrato("memoria", async () => ({
   contactos: new ContactosEnMemoria(),
   proyectos: new ProyectosEnMemoria(),
   hitos: new HitosEnMemoria(),
+  indices: new IndicesEnMemoria(),
+  presupuestos: new PresupuestosEnMemoria(),
 }));
 
 describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
@@ -295,7 +419,8 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
   contrato("postgres", async () => {
     await pool.query(
       `TRUNCATE usuarios, sesiones, propiedades, loteos, lotes, historial_lotes, consultas, contactos, proyectos,
-       etapas_proyecto, cobros_honorarios, hitos_proyecto RESTART IDENTITY CASCADE`,
+       etapas_proyecto, cobros_honorarios, hitos_proyecto, indices, tipos_cambio, presupuestos,
+       presupuesto_versiones RESTART IDENTITY CASCADE`,
     );
     return {
       usuarios: new UsuariosPostgres(pool),
@@ -306,6 +431,8 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
       contactos: new ContactosPostgres(pool),
       proyectos: new ProyectosPostgres(pool),
       hitos: new HitosPostgres(pool),
+      indices: new IndicesPostgres(pool),
+      presupuestos: new PresupuestosPostgres(pool),
     };
   });
 

@@ -16,6 +16,7 @@ const GRUPOS: (GrupoNavegacion & { roles: readonly Rol[] })[] = [
     enlaces: [
       { etiqueta: "Proyectos", href: "/panel/proyectos" },
       { etiqueta: "Contactos", href: "/panel/contactos" },
+      { etiqueta: "Índices", href: "/panel/indices" },
     ],
   },
   {

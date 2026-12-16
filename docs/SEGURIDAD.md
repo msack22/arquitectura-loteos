@@ -59,7 +59,13 @@ Ley 25.326 de Protección de Datos Personales (Argentina): se recolecta lo míni
 - Segundo factor (TOTP) para administradores antes de producción.
 - **Portal del cliente:** link con token al azar de 32 bytes, con vencimiento, revocable, solo lectura de su obra.
 - **Permisos por rol, hoy:** propiedades, lotes y consultas → administración y ventas. Proyectos, contactos,
-  honorarios, cobros e hitos → administración y arquitectura. Anular un cobro → solo administración.
+  honorarios, cobros, hitos, presupuestos e índices → administración y arquitectura. Anular un cobro → solo
+  administración.
+- **PDF del presupuesto:** se arma en el servidor con los datos del proyecto; el nombre del archivo no lleva datos del
+  cliente (`presupuesto-<id>-v<n>.pdf`) y la respuesta no se guarda en caché.
+- **Copias de prueba:** la API manda siempre `X-Robots-Tag: noindex`; las copias para revisar (build con
+  `VITE_VERSION_DE_PRUEBA=1` servida con `vite preview`) muestran una franja de "versión de prueba" y piden no ser
+  indexadas, para no competir con el sitio real del estudio.
 - **Auditoría:** quién cambió qué y cuándo (precios, estados de lotes, gastos, permisos). Los cobros de honorarios no
   se borran: se anulan y queda quién y cuándo.
 

@@ -70,7 +70,8 @@ const ORDEN_TIPO: Record<EventoLineaDeTiempo["tipo"], number> = {
   etapa_iniciada: 2,
   hito: 3,
   cobro: 4,
-  etapa_prevista: 5,
+  presupuesto: 5,
+  etapa_prevista: 6,
 };
 
 /** Orden cronológico; el mismo día, primero lo que cierra y después lo que abre. */

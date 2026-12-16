@@ -35,6 +35,7 @@ import {
 } from "../../datos/proyectos";
 import { useSesion } from "../../datos/sesion";
 import { numero } from "../formularioPropiedad";
+import { PresupuestosDelProyecto } from "../presupuestos/PresupuestosDelProyecto";
 import { fechaCorta, hoyEnArgentina, totalesTexto, ubicacionTexto } from "../proyectos/presentacion";
 import estilos from "../Panel.module.css";
 import propio from "./Proyectos.module.css";
@@ -121,6 +122,7 @@ export function Proyecto() {
             ))}
           </section>
           <Cobros proyecto={p} />
+          <PresupuestosDelProyecto proyectoId={p.id} />
         </div>
         <LineaDeTiempo proyecto={p} />
       </div>

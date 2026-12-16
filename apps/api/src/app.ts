@@ -16,6 +16,8 @@ import { rutasConsultas } from "./modulos/consultas/http/rutas.ts";
 import { rutasContactos } from "./modulos/contactos/http/rutas.ts";
 import { rutasLoteos } from "./modulos/loteos/http/rutas.ts";
 import { rutasPropiedades } from "./modulos/propiedades/http/rutas.ts";
+import { rutasIndices } from "./modulos/indices/http/rutas.ts";
+import { rutasPresupuestos } from "./modulos/presupuestos/http/rutas.ts";
 import { rutasProyectos } from "./modulos/proyectos/http/rutas.ts";
 import { rutasSalud } from "./modulos/salud/http/rutas.ts";
 
@@ -34,6 +36,8 @@ export async function construirApp(config: Config, contenedor: Contenedor) {
   registrarManejoDeErrores(app);
   // Los datos de la API cambian desde el panel: el navegador siempre vuelve a preguntar (sin copias viejas).
   app.addHook("onSend", async (request, reply) => {
+    // La API no es contenido para buscadores (también evita que se indexe as-api en la copia de revisión).
+    reply.header("x-robots-tag", "noindex, nofollow");
     if (request.url.startsWith("/api/") && !reply.hasHeader("cache-control")) {
       reply.header("cache-control", "no-store");
     }
@@ -51,6 +55,8 @@ export async function construirApp(config: Config, contenedor: Contenedor) {
   await app.register(rutasArchivos(contenedor.fotos.subir, contenedor.fotos.almacenamiento));
   await app.register(rutasContactos(contenedor.contactos));
   await app.register(rutasProyectos(contenedor.proyectos));
+  await app.register(rutasPresupuestos(contenedor.presupuestos));
+  await app.register(rutasIndices(contenedor.indices));
 
   app.addHook("onClose", () => contenedor.cerrar());
   return app;
