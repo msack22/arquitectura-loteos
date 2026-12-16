@@ -1,0 +1,244 @@
+/* Pantallas de proyectos y contactos */
+.buscar,
+.control {
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--gris-300);
+  border-radius: var(--radio-s);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 14px;
+  min-width: 0;
+}
+.buscar {
+  width: min(280px, 100%);
+}
+[data-tema="oscuro"] .buscar,
+[data-tema="oscuro"] .control {
+  border-color: var(--borde);
+}
+.control[aria-invalid="true"] {
+  border-color: var(--marca);
+}
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.formulario h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  color: var(--texto-suave);
+  white-space: nowrap;
+}
+.chip[data-estado="en_curso"],
+.chip[data-estado="activo"] {
+  color: var(--texto-disponible);
+}
+.chip[data-estado="pausado"] {
+  color: var(--texto-reservado);
+}
+.chip[data-estado="atrasada"],
+.chip[data-estado="cancelado"] {
+  color: var(--texto-vendido);
+}
+[data-tema="oscuro"] .chip[data-estado="en_curso"],
+[data-tema="oscuro"] .chip[data-estado="activo"] {
+  color: #7fe0aa;
+}
+[data-tema="oscuro"] .chip[data-estado="pausado"] {
+  color: #f6d66b;
+}
+[data-tema="oscuro"] .chip[data-estado="atrasada"],
+[data-tema="oscuro"] .chip[data-estado="cancelado"] {
+  color: #ff8a80;
+}
+/* Detalle del proyecto */
+.datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px 20px;
+  margin: 0 0 20px;
+}
+.datos dt {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+.datos dd {
+  margin: 2px 0 0;
+  font-weight: 500;
+}
+.totales {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.totales li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 18px;
+}
+.totales strong {
+  font-size: 20px;
+}
+.grilla {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  gap: 20px;
+  align-items: start;
+}
+.columna {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.seccion h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+.etapa {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 12px;
+  align-items: end;
+  padding: 14px 0;
+  border-top: 1px solid var(--borde);
+}
+.etapa:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+.etapa h3 {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0;
+  font-size: 15px;
+}
+.etapa label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+.campoHonorario {
+  grid-column: span 2;
+}
+.honorario {
+  display: flex;
+  gap: 6px;
+}
+.honorario .control {
+  flex: 1;
+}
+.cuenta {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.linea {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 18px;
+  border-left: 2px solid var(--borde);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.linea li {
+  position: relative;
+}
+.linea li::before {
+  content: "";
+  position: absolute;
+  left: -25px;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--superficie);
+  border: 2px solid var(--gris-300);
+}
+.linea li[data-tipo="cobro"]::before {
+  border-color: var(--texto-disponible);
+  background: var(--texto-disponible);
+}
+.linea li[data-tipo="hito"]::before {
+  border-color: var(--marca);
+  background: var(--marca);
+}
+.linea li[data-futuro="true"] {
+  opacity: 0.75;
+}
+.linea li[data-futuro="true"]::before {
+  border-style: dashed;
+  background: var(--superficie);
+}
+.linea li[data-atrasado="true"] strong {
+  color: var(--texto-vendido);
+}
+[data-tema="oscuro"] .linea li[data-atrasado="true"] strong {
+  color: #ff8a80;
+}
+.linea p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+.linea strong {
+  display: block;
+  font-size: 14px;
+}
+.hoy {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--marca);
+}
+.linea li.hoy::before {
+  background: var(--marca);
+  border-color: var(--marca);
+}
+@media (max-width: 1100px) {
+  .grilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .campoHonorario {
+    grid-column: 1 / -1;
+  }
+  .totales {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -191,6 +191,12 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
 - Etapas del encargo con fechas; honorarios por etapa y registro de cobros.
 - Línea de tiempo del proyecto que se arma sola con hitos, trámites, pagos y visitas.
 - **Listo cuando:** un proyecto se carga completo y su línea de tiempo muestra los hitos.
+- **Hecho:** módulos `contactos` y `proyectos` (migración `002_proyectos.sql`). Las seis etapas del encargo con una
+  máquina de estados (pendiente, en curso, terminada; se puede reabrir) y fechas reales que no pueden ser futuras.
+  Honorario por etapa como monto fijo o porcentaje del total (estrategias); los cobros no pueden superar el saldo ni
+  cambiar de moneda, y se anulan sin borrarse. Bloqueo optimista con `version` (409 si otra persona guardó antes).
+  La línea de tiempo se arma desde fuentes (proyecto, hitos), no se guarda; trámites y visitas sumarán la suya.
+  Panel: Proyectos, Contactos y la pantalla del proyecto, visibles según el rol.
 
 ### Sprint 5 — Presupuestos y cómputo
 - Rubros e ítems (unidad, cantidad, precio unitario, materiales y mano de obra), plantillas de rubros.

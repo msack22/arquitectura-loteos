@@ -1,7 +1,7 @@
 import type { Config } from "./config.ts";
 import { crearPool } from "./compartido/postgres.ts";
-import { relojDelSistema, type Reloj } from "./compartido/reloj.ts";
-import { cargarDatosEjemplo } from "./datosEjemplo.ts";
+import { fechaEnArgentina, relojDelSistema, type Reloj } from "./compartido/reloj.ts";
+import { cargarDatosEjemplo, cargarProyectoEjemplo } from "./datosEjemplo.ts";
 import { SubirFoto, type Almacenamiento } from "./modulos/archivos/aplicacion/subirFoto.ts";
 import { AlmacenamientoEnDisco } from "./modulos/archivos/infraestructura/disco.ts";
 import type {
@@ -16,6 +16,9 @@ import { LimitadorEnMemoria } from "./modulos/auth/infraestructura/limitadorEnMe
 import { SesionesEnMemoria, UsuariosEnMemoria } from "./modulos/auth/infraestructura/memoria.ts";
 import { SesionesPostgres, UsuariosPostgres } from "./modulos/auth/infraestructura/postgres.ts";
 import { ListarConsultas, RegistrarConsulta } from "./modulos/consultas/aplicacion/casosDeUso.ts";
+import { GuardarContacto, ListarContactos } from "./modulos/contactos/aplicacion/casosDeUso.ts";
+import type { RepositorioContactos } from "./modulos/contactos/aplicacion/puertos.ts";
+import { ContactosEnMemoria, ContactosPostgres } from "./modulos/contactos/infraestructura/repositorios.ts";
 import type { RepositorioConsultas } from "./modulos/consultas/aplicacion/puertos.ts";
 import { ConsultasEnMemoria, ConsultasPostgres } from "./modulos/consultas/infraestructura/repositorios.ts";
 import {
@@ -36,6 +39,26 @@ import {
 import type { RepositorioPropiedades } from "./modulos/propiedades/aplicacion/puertos.ts";
 import { PropiedadesEnMemoria } from "./modulos/propiedades/infraestructura/memoria.ts";
 import { PropiedadesPostgres } from "./modulos/propiedades/infraestructura/postgres.ts";
+import {
+  AgregarHito,
+  AnularCobro,
+  BorrarHito,
+  CambiarEtapa,
+  CrearProyecto,
+  EditarProyecto,
+  ListarProyectos,
+  ObtenerProyecto,
+  RegistrarCobro,
+  VerLineaDeTiempo,
+} from "./modulos/proyectos/aplicacion/casosDeUso.ts";
+import { FuenteHitos, fuenteDelProyecto } from "./modulos/proyectos/aplicacion/fuentes.ts";
+import type {
+  ConsultaLotes,
+  EditorProyectos,
+  RepositorioHitos,
+} from "./modulos/proyectos/aplicacion/puertos.ts";
+import { HitosEnMemoria, ProyectosEnMemoria } from "./modulos/proyectos/infraestructura/memoria.ts";
+import { HitosPostgres, ProyectosPostgres } from "./modulos/proyectos/infraestructura/postgres.ts";
 import { ConsultarSalud } from "./modulos/salud/aplicacion/consultarSalud.ts";
 import type { VerificadorBase } from "./modulos/salud/aplicacion/puertos.ts";
 import { VerificadorPostgres, VerificadorSinBase } from "./modulos/salud/infraestructura/verificadores.ts";
@@ -50,6 +73,9 @@ export interface Repositorios {
   propiedades: RepositorioPropiedades;
   loteos: EditorLoteos;
   consultas: RepositorioConsultas;
+  contactos: RepositorioContactos;
+  proyectos: EditorProyectos;
+  hitos: RepositorioHitos;
 }
 
 export interface Sustituciones {
@@ -72,6 +98,9 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           propiedades: new PropiedadesPostgres(pool),
           loteos: new LoteosPostgres(pool),
           consultas: new ConsultasPostgres(pool),
+          contactos: new ContactosPostgres(pool),
+          proyectos: new ProyectosPostgres(pool),
+          hitos: new HitosPostgres(pool),
         }
       : {
           usuarios: new UsuariosEnMemoria(),
@@ -79,6 +108,9 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           propiedades: new PropiedadesEnMemoria(),
           loteos: new LoteosEnMemoria(),
           consultas: new ConsultasEnMemoria(),
+          contactos: new ContactosEnMemoria(),
+          proyectos: new ProyectosEnMemoria(),
+          hitos: new HitosEnMemoria(),
         });
   const reloj = s.reloj ?? relojDelSistema;
   const hasher = s.hasher ?? new HasherArgon2();
@@ -89,6 +121,26 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
 
   const obtenerPropiedad = new ObtenerPropiedad(repos.propiedades);
   const importarPlano = new ImportarPlano(repos.loteos, obtenerPropiedad, reloj);
+  // Adaptador hacia loteos: proyectos solo necesita saber si un lote existe.
+  const lotes: ConsultaLotes = {
+    existeLote: async (propiedadId, loteId) => (await repos.loteos.lote(propiedadId, loteId)) !== null,
+  };
+  const { proyectos: rp, hitos, contactos } = repos;
+  // Fuentes de la línea de tiempo: los módulos de trámites (Sprint 7) y obra (Sprint 8) suman la suya acá.
+  const fuentesLineaDeTiempo = [fuenteDelProyecto, new FuenteHitos(hitos)];
+  const casosContactos = { listar: new ListarContactos(contactos), guardar: new GuardarContacto(contactos) };
+  const proyectos = {
+    listar: new ListarProyectos(rp, contactos),
+    obtener: new ObtenerProyecto(rp, hitos, contactos, reloj),
+    crear: new CrearProyecto(rp, hitos, contactos, lotes, reloj),
+    editar: new EditarProyecto(rp, hitos, contactos, lotes, reloj),
+    cambiarEtapa: new CambiarEtapa(rp, hitos, contactos, reloj),
+    registrarCobro: new RegistrarCobro(rp, hitos, contactos, reloj),
+    anularCobro: new AnularCobro(rp, hitos, contactos, reloj),
+    agregarHito: new AgregarHito(rp, hitos, contactos, reloj),
+    borrarHito: new BorrarHito(rp, hitos, contactos, reloj),
+    lineaDeTiempo: new VerLineaDeTiempo(rp, fuentesLineaDeTiempo, reloj),
+  };
 
   return {
     consultarSalud: new ConsultarSalud(verificadorBase),
@@ -120,11 +172,14 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
       listar: new ListarConsultas(repos.consultas),
     },
     fotos: { subir: new SubirFoto(almacenamiento), almacenamiento },
+    contactos: casosContactos,
+    proyectos,
 
     /** Sin base: carga los ejemplos y el usuario de desarrollo (si está en .env). */
     async preparar() {
       if (pool || s.repositorios) return;
       await cargarDatosEjemplo(repos.propiedades, importarPlano);
+      await cargarProyectoEjemplo(proyectos, casosContactos.guardar, fechaEnArgentina(reloj.ahora()));
       if (config.USUARIO_DESARROLLO_EMAIL && config.USUARIO_DESARROLLO_CONTRASENA) {
         await repos.usuarios.crear({
           email: config.USUARIO_DESARROLLO_EMAIL.toLowerCase(),

@@ -1,4 +1,4 @@
-import { ETIQUETA_ROL } from "@asociados/shared";
+import { ETIQUETA_ROL, ROLES_ARQUITECTURA, ROLES_COMERCIALES, type Rol } from "@asociados/shared";
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import { BarraLateral, type GrupoNavegacion } from "../componentes/BarraLateral";
@@ -9,9 +9,18 @@ import { useSalir, useSesion } from "../datos/sesion";
 import { useTema } from "../hooks/useTema";
 import estilos from "./Panel.module.css";
 
-const GRUPOS: GrupoNavegacion[] = [
+const GRUPOS: (GrupoNavegacion & { roles: readonly Rol[] })[] = [
+  {
+    titulo: "Arquitectura",
+    roles: ROLES_ARQUITECTURA,
+    enlaces: [
+      { etiqueta: "Proyectos", href: "/panel/proyectos" },
+      { etiqueta: "Contactos", href: "/panel/contactos" },
+    ],
+  },
   {
     titulo: "Inmobiliaria",
+    roles: ROLES_COMERCIALES,
     enlaces: [
       { etiqueta: "Propiedades", href: "/panel/propiedades" },
       { etiqueta: "Loteos y lotes", href: "/panel/loteos" },
@@ -34,9 +43,11 @@ export function DisposicionPanel() {
     };
   }, [tema]);
 
-  const grupos = GRUPOS.map((g) => ({
-    ...g,
-    enlaces: g.enlaces.map((e) => ({ ...e, activo: pathname.startsWith(e.href) })),
+  // Cada persona ve solo las secciones de su rol (la API igual controla los permisos).
+  const rol = sesion?.usuario.rol;
+  const grupos = GRUPOS.filter((g) => rol && g.roles.includes(rol)).map(({ titulo, enlaces }) => ({
+    titulo,
+    enlaces: enlaces.map((e) => ({ ...e, activo: pathname.startsWith(e.href) })),
   }));
 
   return (

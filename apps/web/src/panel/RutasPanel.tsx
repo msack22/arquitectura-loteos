@@ -1,11 +1,17 @@
+import { ROLES_COMERCIALES } from "@asociados/shared";
 import { Navigate, Route, Routes } from "react-router";
+import { useSesion } from "../datos/sesion";
 import { DisposicionPanel } from "./DisposicionPanel";
 import { Consultas } from "./paginas/Consultas";
+import { Contactos } from "./paginas/Contactos";
+import { EditarProyecto } from "./paginas/EditarProyecto";
 import { EditarPropiedad } from "./paginas/EditarPropiedad";
 import { Ingresar } from "./paginas/Ingresar";
 import { Loteo } from "./paginas/Loteo";
 import { Loteos } from "./paginas/Loteos";
 import { Propiedades } from "./paginas/Propiedades";
+import { Proyecto } from "./paginas/Proyecto";
+import { Proyectos } from "./paginas/Proyectos";
 import { RequiereSesion } from "./RequiereSesion";
 
 /** Rutas bajo /panel. Se cargan aparte: quien visita el sitio público no baja el código del panel. */
@@ -20,15 +26,27 @@ export default function RutasPanel() {
           </RequiereSesion>
         }
       >
-        <Route index element={<Navigate to="propiedades" replace />} />
+        <Route index element={<Inicio />} />
         <Route path="propiedades" element={<Propiedades />} />
         <Route path="propiedades/nueva" element={<EditarPropiedad />} />
         <Route path="propiedades/:id" element={<EditarPropiedad />} />
         <Route path="loteos" element={<Loteos />} />
         <Route path="loteos/:id" element={<Loteo />} />
         <Route path="consultas" element={<Consultas />} />
-        <Route path="*" element={<Navigate to="propiedades" replace />} />
+        <Route path="proyectos" element={<Proyectos />} />
+        <Route path="proyectos/nuevo" element={<EditarProyecto />} />
+        <Route path="proyectos/:id" element={<Proyecto />} />
+        <Route path="proyectos/:id/editar" element={<EditarProyecto />} />
+        <Route path="contactos" element={<Contactos />} />
+        <Route path="*" element={<Inicio />} />
       </Route>
     </Routes>
   );
+}
+
+/** La primera pantalla depende del rol: ventas arranca en propiedades; arquitectura, en proyectos. */
+function Inicio() {
+  const rol = useSesion().data?.usuario.rol;
+  const destino = rol && ROLES_COMERCIALES.includes(rol) ? "propiedades" : "proyectos";
+  return <Navigate to={`/panel/${destino}`} replace />;
 }

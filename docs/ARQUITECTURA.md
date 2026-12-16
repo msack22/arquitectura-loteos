@@ -54,7 +54,9 @@ En el frontend:
 | **Adapter** | NVIDIA vía LangChain, almacenamiento S3/MinIO, Google 3D Tiles, link de WhatsApp, índices INDEC/BCRA | Cada servicio externo queda detrás de un puerto propio. |
 | **Factory** | Crear el proveedor de IA, el almacenamiento o el proveedor del mapa según la configuración | Un solo lugar decide; el resto no sabe cuál se usa. |
 | **Chain of Responsibility** | Respaldo de IA: modelo principal → modelos alternativos → derivar a WhatsApp | Agrega o saca eslabones sin reescribir. |
-| **Observer** (eventos de dominio) | `LoteReservado`, `GastoRegistrado`, `TramiteAprobado`, `VisitaRegistrada` → línea de tiempo, avisos, auditoría | Los módulos no se llaman entre sí; reaccionan a eventos. Bus en memoria al principio. |
+| **Observer** (eventos de dominio) | `LoteReservado`, `GastoRegistrado`, `TramiteAprobado`, `VisitaRegistrada` → avisos y auditoría | Los módulos no se llaman entre sí; reaccionan a eventos. Bus en memoria al principio. |
+| **Fuentes de la línea de tiempo** (Composite de lectura) | Puerto `FuenteLineaDeTiempo`: proyectos aporta alta, etapas y cobros; hitos, los suyos; trámites (Sprint 7) y obra (Sprint 8) suman su fuente en `contenedor.ts` | La línea de tiempo **no se guarda**: se arma cada vez desde los datos. Si se corrige una fecha, la línea se corrige sola, y no hay dos copias que se desincronicen. (Decidido en el Sprint 4; antes figuraba como consumidor de eventos.) |
+| **Bloqueo optimista** | Lotes (compara los valores leídos) y proyectos (columna `version`) | Dos personas editando a la vez: el segundo cambio no pisa al primero, recibe 409 y recarga. |
 | **Facade** | `Asistente` (oculta LangChain y herramientas); `Mapa3D` en el front (oculta Cesium) | El resto del sistema usa una interfaz simple y estable. |
 | **Unit of Work** | Casos de uso que tocan varias tablas (certificado + ítems) | Todo o nada en una transacción. |
 | **DTO + validación en el borde** | Esquemas Zod en `packages/shared` | Lo que entra y sale se valida una vez y se tipa en ambos lados. |

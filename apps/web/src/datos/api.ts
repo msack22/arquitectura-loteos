@@ -39,21 +39,22 @@ export async function obtenerJson<T>(url: string, esquema: Esquema<T>, signal?: 
 
 /** Pedido del panel que cambia algo: lleva el token CSRF de la sesión. */
 export async function enviar<T>(
-  metodo: "POST" | "PUT" | "PATCH",
+  metodo: "POST" | "PUT" | "PATCH" | "DELETE",
   url: string,
   csrf: string | undefined,
   cuerpo: unknown,
   esquema?: Esquema<T>,
 ): Promise<T> {
   const esArchivo = cuerpo instanceof FormData;
+  const sinCuerpo = cuerpo === undefined;
   const respuesta = await fetch(url, {
     method: metodo,
     headers: {
       accept: "application/json",
-      ...(esArchivo ? {} : { "content-type": "application/json" }),
+      ...(esArchivo || sinCuerpo ? {} : { "content-type": "application/json" }),
       ...(csrf ? { [CABECERA_CSRF]: csrf } : {}),
     },
-    body: esArchivo ? cuerpo : JSON.stringify(cuerpo),
+    body: sinCuerpo ? undefined : esArchivo ? cuerpo : JSON.stringify(cuerpo),
   });
   if (!respuesta.ok) throw await aError(respuesta);
   if (respuesta.status === 204 || !esquema) return undefined as T;

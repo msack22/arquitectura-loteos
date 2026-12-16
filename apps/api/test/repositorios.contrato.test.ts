@@ -14,11 +14,18 @@ import {
   ConsultasEnMemoria,
   ConsultasPostgres,
 } from "../src/modulos/consultas/infraestructura/repositorios.ts";
+import {
+  ContactosEnMemoria,
+  ContactosPostgres,
+} from "../src/modulos/contactos/infraestructura/repositorios.ts";
 import type { LoteGuardado } from "../src/modulos/loteos/dominio/lote.ts";
 import { LoteosEnMemoria } from "../src/modulos/loteos/infraestructura/memoria.ts";
 import { LoteosPostgres } from "../src/modulos/loteos/infraestructura/postgres.ts";
 import { PropiedadesEnMemoria } from "../src/modulos/propiedades/infraestructura/memoria.ts";
 import { PropiedadesPostgres } from "../src/modulos/propiedades/infraestructura/postgres.ts";
+import { etapasIniciales } from "../src/modulos/proyectos/dominio/proyecto.ts";
+import { HitosEnMemoria, ProyectosEnMemoria } from "../src/modulos/proyectos/infraestructura/memoria.ts";
+import { HitosPostgres, ProyectosPostgres } from "../src/modulos/proyectos/infraestructura/postgres.ts";
 
 const URL_PRUEBA = process.env.TEST_DATABASE_URL;
 
@@ -160,6 +167,109 @@ function contrato(nombre: string, crear: () => Promise<Repositorios>) {
       expect(lista.map((c) => c.origen)).toEqual(["lote", "ficha"]);
       expect(lista[0]).toMatchObject({ fecha: "2026-12-16T11:00:00.000Z", propiedad_id: 1, lote_id: "A-1" });
     });
+
+    it("contactos: crea, lee, actualiza y lista", async () => {
+      const datos = {
+        tipo: "cliente" as const,
+        nombre: "Cliente de prueba",
+        telefono: "0000 000000",
+        email: "cliente@ejemplo.test",
+        cuit: null,
+        notas: null,
+      };
+      const c = await r.contactos.crear(datos);
+      expect(c).toEqual({ ...datos, id: c.id });
+      expect(await r.contactos.obtener(c.id)).toEqual(c);
+      const editado = await r.contactos.actualizar(c.id, {
+        ...datos,
+        tipo: "proveedor",
+        cuit: "00000000000",
+      });
+      expect(editado).toMatchObject({ id: c.id, tipo: "proveedor", cuit: "00000000000" });
+      expect(await r.contactos.actualizar(99999, datos)).toBeNull();
+      expect(await r.contactos.listar()).toEqual([editado]);
+    });
+
+    it("proyectos: crea con etapas, edita con versión y guarda etapas, cobros e hitos", async () => {
+      const cliente = await r.contactos.crear({
+        tipo: "cliente",
+        nombre: "Cliente",
+        telefono: null,
+        email: null,
+        cuit: null,
+        notas: null,
+      });
+      const datos = {
+        nombre: "Casa",
+        cliente_id: cliente.id,
+        ubicacion: { tipo: "direccion" as const, direccion: "Calle Falsa 123", localidad: "Gualeguaychú" },
+        tipo_obra: "vivienda" as const,
+        superficie_m2: 120.5,
+        estado: "activo" as const,
+        honorario_total: { monto: 10000, moneda: "USD" as const },
+        notas: null,
+      };
+      const id = await r.proyectos.crear(datos, etapasIniciales(), "2026-12-01T12:00:00.000Z");
+      const leido = (await r.proyectos.obtener(id))!;
+      expect(leido.proyecto).toEqual({ ...datos, id, version: 1, creado_el: "2026-12-01T12:00:00.000Z" });
+      expect(leido.etapas).toEqual(etapasIniciales());
+      expect(leido.cobros).toEqual([]);
+      expect(await r.proyectos.obtener(99999)).toBeNull();
+
+      const enLote = { ...datos, ubicacion: { tipo: "lote" as const, propiedad_id: 1, lote_id: "M1-L01" } };
+      expect(await r.proyectos.actualizar(id, 1, enLote)).toBe(true);
+      expect(await r.proyectos.actualizar(id, 1, datos)).toBe(false); // versión vieja
+      const etapa = {
+        ...etapasIniciales()[0]!,
+        estado: "terminada" as const,
+        inicio_el: "2026-11-01",
+        fin_el: "2026-11-20",
+        honorario: { tipo: "porcentaje" as const, porcentaje: 12.5 },
+      };
+      expect(await r.proyectos.guardarEtapa(id, 2, etapa)).toBe(true);
+      expect(await r.proyectos.guardarEtapa(id, 2, etapa)).toBe(false);
+      const cobro = {
+        etapa: "croquis" as const,
+        fecha: "2026-11-21",
+        monto: 1250.5,
+        moneda: "USD" as const,
+        medio: "transferencia" as const,
+        nota: null,
+        registrado_por: "Arquitectura",
+      };
+      expect(await r.proyectos.agregarCobro(id, 3, cobro)).toBe(true);
+      expect(await r.proyectos.agregarCobro(id, 3, cobro)).toBe(false);
+
+      const despues = (await r.proyectos.obtener(id))!;
+      expect(despues.proyecto).toMatchObject({ version: 4, ubicacion: enLote.ubicacion });
+      expect(despues.etapas[0]).toEqual(etapa);
+      expect(despues.cobros).toEqual([{ ...cobro, id: despues.cobros[0]!.id }]);
+      const lista = await r.proyectos.listar();
+      expect(lista.map((x) => x.proyecto.id)).toEqual([id]);
+      expect(lista[0]!.etapas[0]).toEqual(etapa);
+
+      const cobroId = despues.cobros[0]!.id;
+      expect(await r.proyectos.anularCobro(id, cobroId, "Admin", "2026-12-16T15:00:00.000Z")).toBe(true);
+      expect(await r.proyectos.anularCobro(id, cobroId, "Admin", "2026-12-16T15:00:00.000Z")).toBe(false);
+      expect((await r.proyectos.obtener(id))!.cobros).toEqual([]);
+
+      const h2 = await r.hitos.agregar(id, {
+        fecha: "2026-12-10",
+        titulo: "Dos",
+        detalle: null,
+        registrado_por: "A",
+      });
+      const h1 = await r.hitos.agregar(id, {
+        fecha: "2026-12-01",
+        titulo: "Uno",
+        detalle: "x",
+        registrado_por: "A",
+      });
+      expect((await r.hitos.listar(id)).map((h) => h.titulo)).toEqual(["Uno", "Dos"]);
+      expect(await r.hitos.borrar(id, h2.id)).toBe(true);
+      expect(await r.hitos.borrar(id, h2.id)).toBe(false);
+      expect(await r.hitos.listar(id)).toEqual([h1]);
+    });
   });
 }
 
@@ -169,6 +279,9 @@ contrato("memoria", async () => ({
   propiedades: new PropiedadesEnMemoria(),
   loteos: new LoteosEnMemoria(),
   consultas: new ConsultasEnMemoria(),
+  contactos: new ContactosEnMemoria(),
+  proyectos: new ProyectosEnMemoria(),
+  hitos: new HitosEnMemoria(),
 }));
 
 describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
@@ -181,7 +294,8 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
 
   contrato("postgres", async () => {
     await pool.query(
-      "TRUNCATE usuarios, sesiones, propiedades, loteos, lotes, historial_lotes, consultas RESTART IDENTITY CASCADE",
+      `TRUNCATE usuarios, sesiones, propiedades, loteos, lotes, historial_lotes, consultas, contactos, proyectos,
+       etapas_proyecto, cobros_honorarios, hitos_proyecto RESTART IDENTITY CASCADE`,
     );
     return {
       usuarios: new UsuariosPostgres(pool),
@@ -189,6 +303,9 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
       propiedades: new PropiedadesPostgres(pool),
       loteos: new LoteosPostgres(pool),
       consultas: new ConsultasPostgres(pool),
+      contactos: new ContactosPostgres(pool),
+      proyectos: new ProyectosPostgres(pool),
+      hitos: new HitosPostgres(pool),
     };
   });
 

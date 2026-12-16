@@ -14,6 +14,8 @@ export class ErrorDeDominio extends Error {
 
 export const noEncontrado = (que = "No existe.") => new ErrorDeDominio(que, "no_encontrado", 404);
 export const sinSesion = () => new ErrorDeDominio("Iniciá sesión para seguir.", "sin_sesion", 401);
+export const conflicto = (que = "Otra persona cambió esto recién. Recargá y probá de nuevo.") =>
+  new ErrorDeDominio(que, "conflicto", 409);
 export const prohibido = () =>
   new ErrorDeDominio("Tu usuario no tiene permiso para esto.", "sin_permiso", 403);
 

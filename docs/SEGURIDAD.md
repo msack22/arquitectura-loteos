@@ -32,6 +32,8 @@ Ley 25.326 de Protección de Datos Personales (Argentina): se recolecta lo míni
 - **Fotos y logo del sitio actual:** no se versionan; se bajan con `npm run marca` (algunas fotos tienen derechos de autor).
 - **Datos personales en la base** (nombre, teléfono, email, DNI en contratos): solo los necesarios; acceso por rol;
   los listados no muestran DNI completo.
+- **Contactos** (clientes, contratistas, proveedores): solo los ven y cargan administración y arquitectura. El repo
+  solo tiene un cliente inventado, sin teléfono ni email, para el modo de demostración.
 - **Logs:** redacción automática (pino `redact`) de contraseñas, tokens, cookies, teléfonos, emails y DNI. Los mensajes
   del asistente no se guardan completos en los logs de producción.
 - **Consultas (leads):** el registro del botón de WhatsApp guarda solo qué propiedad o lote se consultó y cuándo; nunca
@@ -56,7 +58,10 @@ Ley 25.326 de Protección de Datos Personales (Argentina): se recolecta lo míni
 - **Roles** (admin, arquitectura, ventas, cliente) verificados **en el caso de uso**, no solo en la ruta o en la pantalla.
 - Segundo factor (TOTP) para administradores antes de producción.
 - **Portal del cliente:** link con token al azar de 32 bytes, con vencimiento, revocable, solo lectura de su obra.
-- **Auditoría:** quién cambió qué y cuándo (precios, estados de lotes, gastos, permisos).
+- **Permisos por rol, hoy:** propiedades, lotes y consultas → administración y ventas. Proyectos, contactos,
+  honorarios, cobros e hitos → administración y arquitectura. Anular un cobro → solo administración.
+- **Auditoría:** quién cambió qué y cuándo (precios, estados de lotes, gastos, permisos). Los cobros de honorarios no
+  se borran: se anulan y queda quién y cuándo.
 
 ## 4. Aplicación
 

@@ -13,8 +13,10 @@ import { rutasArchivos } from "./modulos/archivos/http/rutas.ts";
 import { opcionesCookie, registrarAutenticacion } from "./modulos/auth/http/autenticacion.ts";
 import { rutasAuth } from "./modulos/auth/http/rutas.ts";
 import { rutasConsultas } from "./modulos/consultas/http/rutas.ts";
+import { rutasContactos } from "./modulos/contactos/http/rutas.ts";
 import { rutasLoteos } from "./modulos/loteos/http/rutas.ts";
 import { rutasPropiedades } from "./modulos/propiedades/http/rutas.ts";
+import { rutasProyectos } from "./modulos/proyectos/http/rutas.ts";
 import { rutasSalud } from "./modulos/salud/http/rutas.ts";
 
 export async function construirApp(config: Config, contenedor: Contenedor) {
@@ -47,6 +49,8 @@ export async function construirApp(config: Config, contenedor: Contenedor) {
   await app.register(rutasLoteos(contenedor.loteos));
   await app.register(rutasConsultas(contenedor.consultas));
   await app.register(rutasArchivos(contenedor.fotos.subir, contenedor.fotos.almacenamiento));
+  await app.register(rutasContactos(contenedor.contactos));
+  await app.register(rutasProyectos(contenedor.proyectos));
 
   app.addHook("onClose", () => contenedor.cerrar());
   return app;

@@ -7,8 +7,10 @@ import type { Almacenamiento } from "../src/modulos/archivos/aplicacion/subirFot
 import type { Hasher } from "../src/modulos/auth/aplicacion/puertos.ts";
 import { SesionesEnMemoria, UsuariosEnMemoria } from "../src/modulos/auth/infraestructura/memoria.ts";
 import { ConsultasEnMemoria } from "../src/modulos/consultas/infraestructura/repositorios.ts";
+import { ContactosEnMemoria } from "../src/modulos/contactos/infraestructura/repositorios.ts";
 import { LoteosEnMemoria } from "../src/modulos/loteos/infraestructura/memoria.ts";
 import { PropiedadesEnMemoria } from "../src/modulos/propiedades/infraestructura/memoria.ts";
+import { HitosEnMemoria, ProyectosEnMemoria } from "../src/modulos/proyectos/infraestructura/memoria.ts";
 
 export const HOY = "2026-12-16";
 export const config = cargarConfig({ NODE_ENV: "test", LOG_LEVEL: "silent" });
@@ -39,6 +41,9 @@ export async function crearAppDePrueba() {
     propiedades: new PropiedadesEnMemoria(),
     loteos: new LoteosEnMemoria(),
     consultas: new ConsultasEnMemoria(),
+    contactos: new ContactosEnMemoria(),
+    proyectos: new ProyectosEnMemoria(),
+    hitos: new HitosEnMemoria(),
   };
   for (const rol of ["admin", "arquitectura", "ventas", "cliente"] as Rol[]) {
     await repositorios.usuarios.crear({
@@ -75,5 +80,5 @@ export async function crearAppDePrueba() {
     };
   }
 
-  return { app, repositorios, almacenamiento, ingresar };
+  return { app, contenedor, repositorios, almacenamiento, ingresar };
 }
