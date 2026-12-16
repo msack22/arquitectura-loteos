@@ -1,6 +1,6 @@
 # Arquitectura y loteos
 
-Plataforma para un estudio de arquitectura que también vende loteos y administra ventas y alquileres.
+Renovación del sitio de un estudio de arquitectura e ingeniería que también vende loteos y administra ventas y alquileres, más un panel interno.
 
 - **Sitio público:** loteos con mapa 3D interactivo (CesiumJS + Google Photorealistic 3D Tiles), propiedades en venta y alquiler, consultas por WhatsApp.
 - **Panel con login:** carga de loteos, ventas y alquileres, y gestión de proyectos de arquitectura: presupuestos, gastos, trámites, planos, línea de tiempo y libro de obra.

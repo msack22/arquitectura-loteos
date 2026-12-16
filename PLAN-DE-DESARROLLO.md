@@ -1,6 +1,7 @@
 # Plan de desarrollo
 
-Plataforma para un estudio de arquitectura que además comercializa loteos, ventas y alquileres.
+Renovación del sitio de **Asociados** (https://www.aasociados.com.ar/), estudio de arquitectura e ingeniería de Gualeguaychú
+que además comercializa loteos, ventas y alquileres, más un panel interno para gestionar todo.
 Tiene dos caras:
 
 - **Sitio público**: loteos con mapa 3D interactivo, propiedades en venta y en alquiler, consultas por WhatsApp.
@@ -16,11 +17,11 @@ Vista previa del diseño (lienzo en Claude): https://claude.ai/artifact/NACRnqhc
 | Tema | Decisión | Por qué |
 |---|---|---|
 | Frontend | React 19 + Vite + TypeScript, React Router, TanStack Query | Lo pedido (React). Vite se justifica porque hay varias pantallas, login y panel; el mapa sigue cargando Cesium por CDN. |
-| Estilos | CSS con variables (tokens) tomados del editor actual, CSS Modules | "Mismos colores y formas": no hace falta un framework de UI. |
+| Estilos | CSS con variables (tokens) y CSS Modules. Sitio público con la marca actual: rojo `#b30d09` (hover `#9b0b08`), grises `#3b3b3a` / `#6f6f6e`, fondos `#ffffff` / `#f3f4f4`, bordes `#e8e8e8`, tipografía Roboto. Panel con **tema claro y oscuro**. | Mismos colores e imágenes que el sitio actual, con componentes nuevos. |
 | Backend | Node.js 22 LTS + Fastify + TypeScript, validación con Zod | Lo pedido (Node). Fastify es rápido, tipado y con buen ecosistema de plugins (cookies, multipart, rate limit). |
 | Base de datos | PostgreSQL 16 + PostGIS | Los lotes son polígonos: PostGIS los guarda y los devuelve como GeoJSON (`ST_AsGeoJSON`). |
 | Acceso a datos | Drizzle ORM + SQL directo para geometrías | Drizzle maneja tipos y migraciones; las consultas espaciales van en SQL. |
-| Archivos (planos, fotos, comprobantes) | Almacenamiento S3 compatible (MinIO en local, Cloudflare R2 o S3 en producción), URLs firmadas | Los planos pesan; no van en la base. |
+| Archivos (planos en PDF, fotos, comprobantes) | Almacenamiento S3 compatible (MinIO en local, Cloudflare R2 o S3 en producción), URLs firmadas | Los planos pesan; no van en la base. |
 | Autenticación | Email + contraseña (argon2), sesión en cookie `httpOnly` + `SameSite=Lax`, roles | Simple y seguro. Sin tokens en `localStorage`. |
 | Mapa 3D | CesiumJS **1.148.1** por CDN (versión fijada) + Google Photorealistic 3D Tiles. Sin Cesium ion. | Requisito. Última versión publicada (diciembre 2026). |
 | Monorepo | npm workspaces: `apps/web`, `apps/api`, `packages/shared` (tipos y esquemas Zod compartidos) | Un solo repo, tipos compartidos entre front y back. |
@@ -74,7 +75,6 @@ Los trámites se modelan como **plantillas por municipio**, así se agregan otra
 | Versiones de planos confusas. | Biblioteca de planos con **versionado** (v1, v2, visado, conforme a obra) y visor PDF. |
 | El libro de obra en papel se pierde. | **Libro de obra digital**: órdenes de servicio, notas de pedido y visitas con fotos y ubicación, desde el celular. |
 | El cliente pregunta todo el tiempo "¿cómo va?". | **Portal del cliente** de solo lectura (link privado) con avance, fotos y pagos. |
-| Rehacer cálculos de m² y costo a mano. | El **editor de planos** calcula superficies y arma el presupuesto base desde el plano. |
 
 Herramientas existentes revisadas: Monograph, BigTime, ArchiSnapper (reportes de obra y punch list), apps de libro de
 órdenes digital (CSCAE en España, LTEC en Chile), iNeo y similares para partes diarios. Ninguna junta presupuesto,
@@ -120,8 +120,7 @@ proyectos (cliente, lote o dirección, tipo, m², etapa actual)
    ├── gastos (rubro, proveedor, monto, moneda, TC, comprobante)
    ├── certificados ── certificado_items (% avance por rubro)
    ├── tramites (plantilla, ente, estado, vence_el, tasa, documento)
-   ├── planos ── versiones (archivo, formato, estado: borrador | visado | conforme a obra)
-   │     └── planos_editor (JSON del editor, por piso)
+   ├── planos ── versiones (PDF adjunto, estado: borrador | visado | conforme a obra)
    ├── libro_obra (orden de servicio | nota de pedido | visita) ── fotos (lat, lng, fecha)
    ├── pendientes
    └── eventos (línea de tiempo: se generan solos desde todo lo anterior)
@@ -134,44 +133,42 @@ indices (ICC, CAC, IPC, ICL por mes) · tipo_cambio (por fecha)
 
 Sprints de **2 semanas**. Cada uno termina con algo usable y una demo.
 
-### Sprint 0 — Base del repo y sistema visual
+### Sprint 0 — Base del repo y sistema visual de la marca
 - Monorepo con npm workspaces: `apps/web`, `apps/api`, `packages/shared`.
-- Tokens de diseño del editor actual: fondo `#1a1a2e`, superficie `#16213e`, borde `#0f3460`, acento `#e94560`,
-  campos `#0f2544`, lienzo blueprint `#fffef8` con grilla azul. Botones de 6 px de radio, pestañas con borde inferior.
-- Componentes base: botón, campo, pestañas, tabla, chip de estado, tarjeta, barra lateral.
-- Docker Compose con Postgres/PostGIS y MinIO. ESLint, Prettier, Vitest, GitHub Actions (lint + tests).
-- **Listo cuando:** `npm run dev` levanta web y API y una página `/estilos` muestra todos los componentes.
+- Tokens de la marca actual (rojo `#b30d09`, grises, Roboto) y tema claro y oscuro para el panel.
+- Componentes nuevos: botones redondeados, buscador, tarjetas de propiedad, pestañas tipo píldora, tablas, chips de estado, barra lateral.
+- Imágenes del sitio actual (portada, tarjetas de categoría, logo) copiadas a `apps/web/public`.
+- Docker Compose con Postgres/PostGIS y MinIO. ESLint, Prettier, Vitest, GitHub Actions.
+- **Listo cuando:** `npm run dev` levanta web y API y `/estilos` muestra los componentes en los dos temas.
 
 ### Sprint 1 — MVP mapa 3D del loteo
-- Página del loteo en React; el mapa vive en un componente que carga Cesium 1.148.1 desde CDN solo al tocar "Ver mapa 3D".
+- Página del loteo en React; el mapa carga Cesium 1.148.1 desde CDN solo al tocar "Ver mapa 3D".
 - `Viewer` con `globe: false`, `baseLayer: false`, sin geocoder ni baseLayerPicker, con `skyAtmosphere`.
 - Google Photorealistic 3D Tiles como única capa 3D; créditos de Google visibles.
 - Animación inicial de 6–8 s desde vista satelital hasta toma oblicua tipo dron.
 - Lotes desde `lotes.geojson` (2 manzanas × 12 lotes de 20 × 40 m, calle de 14 m, afueras de Gualeguaychú,
   coordenadas configurables): polígonos con `ClassificationType.CESIUM_3D_TILE`, bordes blancos `clampToGround`.
 - Hover con resaltado y tooltip; clic con vuelo al lote y panel con ficha y "Consultar por WhatsApp" (número configurable).
-- Leyenda con conteos por estado y botón "Ver todo el loteo".
+- Leyenda con conteos por estado y botón "Ver todo el loteo". Tabla de lotes debajo del mapa (como la ficha actual).
 - API key por `?key=` o `config.js` ignorado por git (`config.example.js` de muestra).
-- README en español: Google Cloud paso a paso (proyecto, facturación, Map Tiles API, key restringida a la API y a
-  los dominios, tope de cuota diario, alerta de USD 1) y DWG/DXF → GeoJSON con QGIS (georreferenciación y exportar en EPSG:4326).
-- Se puede servir el build estático con `python3 -m http.server` además de `npm run dev`.
+- README en español: Google Cloud paso a paso y DWG/DXF → GeoJSON con QGIS.
 - **Listo cuando:** probado en el navegador — carga el 3D, los lotes se ven coloreados sobre el terreno, anda el
   hover, el clic vuela al lote y la animación inicial baja bien.
 
-### Sprint 2 — API Node, login y admin de lotes
-- API Fastify: `GET /api/loteos/:id/lotes.geojson` desde PostGIS, CRUD de loteos, manzanas y lotes.
-- Login con sesión en cookie, roles, rate limit en login, CSRF en formularios.
-- Panel: tabla de lotes con cambio de estado y precio (con historial), reservas con vencimiento.
-- Registro de consultas: el botón de WhatsApp llama a `POST /api/leads` antes de abrir `wa.me`.
-- Importar el GeoJSON exportado de QGIS desde el panel.
-- **Listo cuando:** cambiar un lote en el panel se ve en el mapa público y cada consulta queda registrada.
+### Sprint 2 — Sitio público renovado
+- Inicio, Venta, Alquileres, Loteos, Arquitectura e Ingeniería y Quiénes somos, con el contenido y las imágenes del
+  sitio actual en componentes nuevos.
+- Buscador (operación, tipo, zona), listados con filtros, ficha de propiedad con galería, datos, mapa y consulta.
+- Pensado primero para el celular; mismas URLs o redirecciones desde las actuales.
+- **Listo cuando:** todas las secciones del sitio actual existen en el nuevo y se ven bien en el celular.
 
-### Sprint 3 — Editor de planos en React (restyling)
-- Migrar el editor actual a componentes React con los mismos colores y formas, más prolijo (tipografía, espaciado, foco visible).
-- Pisos, ambientes, muebles, rotación, deshacer, medidas, exportar PDF.
-- Importar los JSON ya guardados (formato `version: 1`, `floors`, `elements`, `terrainW/H`, `costUsd`, `tcArs`) sin pérdidas.
-- Guardar el plano en un proyecto, con versiones. Cálculo de superficie cubierta, FOS/FOT y costo estimado.
-- **Listo cuando:** los planos guardados hoy se abren iguales en el editor nuevo y se guardan en el servidor.
+### Sprint 3 — API Node, login y carga de propiedades
+- API Fastify: loteos, manzanas y lotes (GeoJSON desde PostGIS), propiedades en venta y alquiler con fotos.
+- Login con sesión en cookie, roles, rate limit en login, CSRF en formularios.
+- Panel: lotes con cambio de estado y precio (con historial), reservas con vencimiento, alta de propiedades.
+- Registro de consultas: el botón de WhatsApp llama a `POST /api/leads` antes de abrir `wa.me`.
+- Importar el GeoJSON exportado de QGIS.
+- **Listo cuando:** lo que se carga en el panel aparece en el sitio público y cada consulta queda registrada.
 
 ### Sprint 4 — Proyectos, clientes y etapas
 - Alta de proyecto (cliente, lote del loteo o dirección, tipo de obra, m²), contactos (clientes, contratistas, proveedores).
@@ -182,7 +179,6 @@ Sprints de **2 semanas**. Cada uno termina con algo usable y una demo.
 ### Sprint 5 — Presupuestos y cómputo
 - Rubros e ítems (unidad, cantidad, precio unitario, materiales y mano de obra), plantillas de rubros.
 - USD y pesos con tipo de cambio por fecha; actualización por índice ICC/CAC; versiones comparables.
-- Presupuesto base generado desde el plano del editor (m² por ambiente).
 - PDF para el cliente con el estilo del estudio; aprobación del cliente.
 - **Listo cuando:** se emite un PDF y se comparan dos versiones del mismo presupuesto.
 
@@ -192,11 +188,12 @@ Sprints de **2 semanas**. Cada uno termina con algo usable y una demo.
 - Certificados de avance (% por rubro) con fotos de respaldo; cobro del certificado.
 - **Listo cuando:** el tablero muestra el desvío por rubro y el saldo a cobrar.
 
-### Sprint 7 — Trámites y biblioteca de planos
+### Sprint 7 — Trámites y planos en PDF
 - Plantillas de trámites por municipio (Gualeguaychú primero) con estado, ente, fechas, tasas y documento adjunto.
 - Avisos de vencimiento.
-- Biblioteca de planos (PDF, DWG, DXF, imágenes) con versiones y estado (borrador, visado, conforme a obra); visor PDF.
-- **Listo cuando:** cada trámite tiene estado, fecha y documento, y los planos muestran su historial de versiones.
+- Planos: se adjuntan los **PDF** que ya tiene el estudio, con versiones y estado (borrador, visado, conforme a obra),
+  y se ven en el navegador (visor con zoom, páginas y descarga). No hay herramienta para dibujar planos.
+- **Listo cuando:** se adjunta un PDF, se ve sin descargarlo y queda su historial de versiones.
 
 ### Sprint 8 — Seguimiento de obra en el celular
 - Pantallas pensadas para el celular (PWA): visita de obra con fotos, ubicación y observaciones.
@@ -205,14 +202,13 @@ Sprints de **2 semanas**. Cada uno termina con algo usable y una demo.
 - Portal del cliente: link privado de solo lectura con avance, fotos y pagos.
 - **Listo cuando:** una visita cargada desde el celular aparece en la línea de tiempo y en el portal del cliente.
 
-### Sprint 9 — Ventas y alquileres
-- Fichas públicas de propiedades en venta y alquiler con fotos y consulta por WhatsApp.
+### Sprint 9 — Contratos de alquiler
 - Contratos de alquiler: partes, índice (IPC, ICL u otro), frecuencia, régimen (Ley 27.551 o DNU 70/2023).
 - Cálculo automático del próximo ajuste, cobros y avisos de vencimiento.
 - **Listo cuando:** el ajuste del próximo período se calcula solo y se avisa.
 
 ### Sprint 10 — Salida a producción
-- Deploy (web estática + API + Postgres gestionado + almacenamiento S3), dominio y HTTPS.
+- Deploy (web estática + API + Postgres gestionado + almacenamiento S3), dominio y HTTPS, redirecciones desde las URLs actuales.
 - Backups diarios con prueba de restauración, logs y monitoreo.
 - Revisión de seguridad (permisos por rol, subida de archivos, headers, dependencias).
 - Avisos por email y WhatsApp; métricas de uso del mapa 3D contra el cupo gratis.
