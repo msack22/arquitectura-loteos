@@ -24,12 +24,13 @@ Vista previa del diseño (lienzo en Claude): https://claude.ai/artifact/NACRnqhc
 | Archivos (planos en PDF, fotos, comprobantes) | Almacenamiento S3 compatible (MinIO en local, Cloudflare R2 o S3 en producción), URLs firmadas | Los planos pesan; no van en la base. |
 | Autenticación | Email + contraseña (argon2), sesión en cookie `httpOnly` + `SameSite=Lax`, roles | Simple y seguro. Sin tokens en `localStorage`. |
 | Mapa 3D | CesiumJS **1.148.1** por CDN (versión fijada) + Google Photorealistic 3D Tiles. Sin Cesium ion. | Requisito. Última versión publicada (diciembre 2026). |
+| Arquitectura | Monolito modular con arquitectura hexagonal, principios SOLID y patrones de diseño donde hay variación real. Detalle en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md). | Módulos independientes que se prueban sin base de datos; cambiar un proveedor externo no toca el negocio. |
 | Monorepo | npm workspaces: `apps/web`, `apps/api`, `packages/shared` (tipos y esquemas Zod compartidos) | Un solo repo, tipos compartidos entre front y back. |
 | Infra local | Docker Compose: Postgres/PostGIS + MinIO | `docker compose up` y listo. |
 
 **Cambio respecto del pedido original del mapa:** la "Fase 2" pedía backend en Go; se hace en **Node.js** como pediste para todo el proyecto. El resto del pedido (Postgres + PostGIS, admin con login, registro de leads) se mantiene.
 
-**Datos sensibles:** el repo es público. Ninguna API key, contraseña, dato de clientes ni plano real va al repo. Las claves viven en `.env` / `config.js` ignorados por git, con archivos `.example` de muestra.
+**Seguridad y datos sensibles:** el repo es público. Ninguna API key, contraseña, dato de clientes ni plano real va al repo; las fotos con derechos de autor tampoco. Las claves viven en `.env` / `config.js` ignorados por git, con archivos `.example` de muestra. Controles automáticos (secret scanning, push protection, gitleaks, Dependabot, npm audit) y reglas de autenticación, permisos, archivos y logs en [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
 
 ---
 
@@ -133,12 +134,21 @@ indices (ICC, CAC, IPC, ICL por mes) · tipo_cambio (por fecha)
 
 Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una demo.
 
-### Sprint 0 — Base del repo y sistema visual de la marca
+**Definición de terminado (vale para todos los sprints):**
+- Respeta [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): capas, puertos e inversión de dependencias; patrones solo donde hay variación real.
+- Cumple el checklist de [docs/SEGURIDAD.md](docs/SEGURIDAD.md): sin credenciales ni datos reales, entradas validadas, permisos por rol probados, logs sin datos personales.
+- Pruebas de dominio, casos de uso y rutas; CI verde (lint, formato, tipos, tests, build, gitleaks, npm audit).
+
+### Sprint 0 — Base del repo, arquitectura y sistema visual de la marca
 - Monorepo con npm workspaces: `apps/web`, `apps/api`, `packages/shared`.
+- Esqueleto hexagonal de la API: `modulos/`, `compartido/`, raíz de composición `contenedor.ts`, primer módulo
+  (`salud`) con su puerto y adaptador como ejemplo a seguir.
+- Seguridad de base: configuración validada con Zod, helmet, rate limit, logs con redacción de datos sensibles,
+  API en `127.0.0.1`, gitleaks y npm audit en CI, Dependabot.
 - Tokens de la marca actual (rojo `#b30d09`, grises, Roboto) y tema claro y oscuro para el panel.
 - Componentes nuevos: botones redondeados, buscador, tarjetas de propiedad, pestañas tipo píldora, tablas, chips de estado, barra lateral.
-- Imágenes del sitio actual (portada, tarjetas de categoría, logo) copiadas a `apps/web/public`.
-- Docker Compose con Postgres/PostGIS y MinIO. ESLint, Prettier, Vitest, GitHub Actions.
+- Logo y fotos del sitio actual: script `npm run marca` que los baja a una carpeta ignorada por git (no se redistribuyen en el repo público).
+- Docker Compose con Postgres/PostGIS y MinIO (puertos solo en `127.0.0.1`). ESLint, Prettier, Vitest, GitHub Actions.
 - **Listo cuando:** `npm run dev` levanta web y API y `/estilos` muestra los componentes en los dos temas.
 
 ### Sprint 1 — MVP mapa 3D del loteo
@@ -150,7 +160,7 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
   coordenadas configurables): polígonos con `ClassificationType.CESIUM_3D_TILE`, bordes blancos `clampToGround`.
 - Hover con resaltado y tooltip; clic con vuelo al lote y panel con ficha y "Consultar por WhatsApp" (número configurable).
 - Leyenda con conteos por estado y botón "Ver todo el loteo". Tabla de lotes debajo del mapa (como la ficha actual).
-- API key por `?key=` o `config.js` ignorado por git (`config.example.js` de muestra).
+- API key desde `config.js` ignorado por git (`config.example.js` de muestra); `?key=` solo en desarrollo local.
 - README en español: Google Cloud paso a paso y DWG/DXF → GeoJSON con QGIS.
 - **Listo cuando:** probado en el navegador — carga el 3D, los lotes se ven coloreados sobre el terreno, anda el
   hover, el clic vuela al lote y la animación inicial baja bien.
