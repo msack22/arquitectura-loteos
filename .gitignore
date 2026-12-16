@@ -8,6 +8,8 @@ config.js
 *.log
 .DS_Store
 uploads/
+# Fotos subidas desde el panel en desarrollo
+apps/api/archivos/
 coverage/
 # Fotos y logo del sitio actual: se bajan con `npm run marca`, no se versionan
 apps/web/public/marca/

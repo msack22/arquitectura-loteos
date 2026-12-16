@@ -1,12 +1,47 @@
 import { z } from "zod";
 
-const EsquemaConfig = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  HOST: z.string().default("127.0.0.1"),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3101),
-  DATABASE_URL: z.string().url().optional(),
-  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
-});
+const opcional = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => v || undefined);
+
+const EsquemaConfig = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    HOST: z.string().default("127.0.0.1"),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3101),
+    /** Sin DATABASE_URL la API guarda todo en memoria con los datos de ejemplo (se pierde al reiniciar). */
+    DATABASE_URL: opcional.pipe(z.url().optional()),
+    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+    /** Carpeta de las fotos subidas desde el panel (ignorada por git). */
+    CARPETA_ARCHIVOS: z.string().default("archivos"),
+    /** Orígenes extra desde los que se aceptan cambios, separados por coma (además del propio). */
+    ORIGENES_PERMITIDOS: z
+      .string()
+      .default("")
+      .transform((v) =>
+        v
+          .split(",")
+          .map((o) => o.trim())
+          .filter(Boolean),
+      ),
+    /** Solo en desarrollo sin base: usuario del panel que se crea al arrancar. */
+    USUARIO_DESARROLLO_EMAIL: opcional.pipe(z.email().optional()),
+    USUARIO_DESARROLLO_CONTRASENA: opcional.pipe(z.string().min(12).optional()),
+  })
+  .superRefine((c, ctx) => {
+    if (c.NODE_ENV !== "production") return;
+    if (!c.DATABASE_URL)
+      ctx.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "obligatoria en producción" });
+    if (c.USUARIO_DESARROLLO_EMAIL || c.USUARIO_DESARROLLO_CONTRASENA) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["USUARIO_DESARROLLO_EMAIL"],
+        message: "no se usa en producción",
+      });
+    }
+  });
 
 export type Config = z.infer<typeof EsquemaConfig>;
 

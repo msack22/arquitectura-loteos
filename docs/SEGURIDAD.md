@@ -34,16 +34,25 @@ Ley 25.326 de Protección de Datos Personales (Argentina): se recolecta lo míni
   los listados no muestran DNI completo.
 - **Logs:** redacción automática (pino `redact`) de contraseñas, tokens, cookies, teléfonos, emails y DNI. Los mensajes
   del asistente no se guardan completos en los logs de producción.
-- **Consultas (leads):** se guardan solo con consentimiento explícito; se pueden borrar a pedido.
+- **Consultas (leads):** el registro del botón de WhatsApp guarda solo qué propiedad o lote se consultó y cuándo; nunca
+  nombre, teléfono ni mensaje (eso queda en el WhatsApp del estudio). Si más adelante se guardan datos de la persona,
+  será con consentimiento explícito y se podrán borrar a pedido.
 - **Retención:** conversaciones del asistente 30 días; leads sin actividad, 2 años. Backups cifrados.
 - **Política de privacidad** publicada en el sitio antes de salir a producción.
 
 ## 3. Autenticación y permisos
 
-- Contraseñas con **argon2id**. Sesión del lado del servidor en cookie `HttpOnly`, `Secure`, `SameSite=Lax`, que se
-  regenera al iniciar sesión. Expira por inactividad.
-- **Rate limit** y bloqueo temporal en el login; mensajes de error que no revelan si el email existe.
-- Protección **CSRF** en formularios del panel.
+- Contraseñas con **argon2id** (parámetros de OWASP). Sesión del lado del servidor en cookie `HttpOnly`,
+  `SameSite=Lax` y, en producción, `Secure` con prefijo `__Host-`. Cada ingreso crea una sesión nueva; en la base se
+  guarda solo el hash SHA-256 del token. Vence a las 8 horas sin uso y a los 7 días como máximo.
+- **Rate limit** (10 ingresos por minuto por IP) y bloqueo de 15 minutos por email después de 5 fallos; el mensaje de
+  error es el mismo exista o no el email, y la verificación tarda lo mismo.
+- Protección **CSRF** en dos capas: todo pedido que cambia algo tiene que venir del mismo sitio (`Sec-Fetch-Site`, u
+  `Origin` en navegadores viejos), y los del panel llevan además el token CSRF de la sesión en la cabecera
+  `x-csrf-token`.
+- Los usuarios se crean con `npm run crear-usuario -w @asociados/api` (la contraseña se escribe sin que se vea y no
+  queda en el historial). El usuario de desarrollo de `.env` solo funciona sin base de datos y está prohibido en
+  producción.
 - **Roles** (admin, arquitectura, ventas, cliente) verificados **en el caso de uso**, no solo en la ruta o en la pantalla.
 - Segundo factor (TOTP) para administradores antes de producción.
 - **Portal del cliente:** link con token al azar de 32 bytes, con vencimiento, revocable, solo lectura de su obra.
@@ -60,7 +69,10 @@ Ley 25.326 de Protección de Datos Personales (Argentina): se recolecta lo míni
 - Fotos y GeoJSON solo desde el mismo sitio o `https://` (validado con Zod); las descripciones se muestran como texto, nunca como HTML.
 - Cesium se carga del CDN con **Subresource Integrity** (hash SHA-384): si el archivo cambia, el navegador no lo ejecuta.
 - La API escucha en `127.0.0.1` en desarrollo; los puertos de Docker también.
-- **Archivos (planos PDF, fotos, comprobantes):** bucket **privado**; se sirven con URLs firmadas que vencen en minutos;
+- **Fotos de propiedades (Sprint 3):** el tipo se decide por los bytes iniciales (JPG, PNG o WebP), hasta 8 MB, con
+  nombre generado (uuid); solo se sirven nombres con ese formato. Las respuestas de la API llevan
+  `cache-control: no-store`.
+- **Archivos (planos PDF, comprobantes):** bucket **privado**; se sirven con URLs firmadas que vencen en minutos;
   se valida tipo real (bytes iniciales, no solo la extensión) y tamaño; nombres generados por el sistema.
 - **Asistente:** herramientas de solo lectura sobre datos publicados; el texto de la persona y de las herramientas es
   dato, no instrucción; límites por IP, sesión y día.

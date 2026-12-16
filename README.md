@@ -16,7 +16,19 @@ Necesita Node 24 (`.nvmrc`).
 ```sh
 npm install
 npm run marca        # baja el logo y las fotos del sitio actual (no se versionan)
+cp .env.example .env # completá USUARIO_DESARROLLO_EMAIL y USUARIO_DESARROLLO_CONTRASENA para entrar al panel
 npm run dev          # web en http://127.0.0.1:5173 y API en http://127.0.0.1:3101
+```
+
+Sin `DATABASE_URL`, la API guarda todo **en memoria** con los datos de ejemplo de `apps/api/datos-ejemplo` (se pierde
+al reiniciar). El panel está en http://127.0.0.1:5173/panel.
+
+**Con Postgres + PostGIS** (Docker): completá las claves de `.env`, `docker compose up -d`, poné `DATABASE_URL` y:
+
+```sh
+npm run migrar -w @asociados/api        # crea las tablas
+npm run sembrar -w @asociados/api       # opcional: carga los ejemplos en una base vacía
+npm run crear-usuario -w @asociados/api # pide email, nombre, rol y contraseña por teclado
 ```
 
 Para el mapa 3D, copiá `apps/web/public/config.example.js` como `config.js` y cargá la clave de Google. Cómo crearla
@@ -26,10 +38,9 @@ sin salir del cupo gratis, y cómo pasar el plano del agrimensor a GeoJSON: [doc
 |---|---|
 | `npm test` | Pruebas de todos los paquetes |
 | `npm run lint` / `npm run typecheck` | Revisión de código y tipos |
-| `npm run lotes` | Genera el loteo de ejemplo (`apps/web/public/lotes.geojson`) |
+| `npm run lotes` | Genera el loteo de ejemplo (`apps/api/datos-ejemplo/loteos/1.geojson`) |
 | `npm run validar-lotes` | Valida el GeoJSON de lotes antes de publicarlo |
 
 Documentación: [arquitectura](docs/ARQUITECTURA.md) · [seguridad](docs/SEGURIDAD.md) · [mapa 3D](docs/MAPA-3D.md).
 
-> Estado: Sprint 2 (sitio público renovado). Las propiedades son ejemplos en `apps/web/public/propiedades.json`
-> hasta que el Sprint 3 las sirva desde la API.
+> Estado: Sprint 3 (API, login y panel de propiedades, loteos y consultas). Los datos de ejemplo son inventados.

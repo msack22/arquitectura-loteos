@@ -21,7 +21,7 @@ function simularServidor() {
     "fetch",
     vi.fn((url: string) =>
       Promise.resolve(
-        url === "/lotes.geojson"
+        url === "/api/loteos/1"
           ? new Response(JSON.stringify(geojson), { headers: { "content-type": "application/json" } })
           : new Response("", { status: 404 }), // sin config.js
       ),
@@ -72,7 +72,7 @@ describe("configuración", () => {
 
 describe("mapa del loteo", () => {
   it("muestra la leyenda con los conteos y abre la ficha al elegir un lote", async () => {
-    renderizar(<MapaLoteo url="/lotes.geojson" />);
+    renderizar(<MapaLoteo propiedadId={1} />);
     const leyenda = await screen.findByRole("list", { name: "Lotes por estado" });
     expect(leyenda).toHaveTextContent("Disponible 17");
     expect(leyenda).toHaveTextContent("Reservado 3");
@@ -90,7 +90,7 @@ describe("mapa del loteo", () => {
   });
 
   it("elige lotes con teclado y filtra la tabla por estado", async () => {
-    renderizar(<MapaLoteo url="/lotes.geojson" />);
+    renderizar(<MapaLoteo propiedadId={1} />);
     const lote = await screen.findByRole("button", { name: /^Lote M2-L03,/ });
     fireEvent.keyDown(lote, { key: "Enter" });
     expect(lote).toHaveAttribute("aria-pressed", "true");
@@ -101,7 +101,7 @@ describe("mapa del loteo", () => {
   });
 
   it("sin clave de Google no ofrece el 3D ni descarga Cesium", async () => {
-    renderizar(<MapaLoteo url="/lotes.geojson" />);
+    renderizar(<MapaLoteo propiedadId={1} />);
     await screen.findByRole("list", { name: "Lotes por estado" });
     await act(() => cargarConfiguracion());
     expect(screen.queryByRole("button", { name: "Ver mapa 3D" })).not.toBeInTheDocument();
@@ -111,7 +111,7 @@ describe("mapa del loteo", () => {
   it("crea el mapa 3D una sola vez, solo al pedirlo, y vuelve al plano si falla", async () => {
     window.ASOCIADOS_CONFIG = { googleMapsKey: "clave-de-prueba", whatsapp: "" };
     vi.mocked(Mapa3D.crear).mockRejectedValue(new Error("403"));
-    renderizar(<MapaLoteo url="/lotes.geojson" />);
+    renderizar(<MapaLoteo propiedadId={1} />);
     const boton = await screen.findByRole("button", { name: "Ver mapa 3D" });
     expect(Mapa3D.crear).not.toHaveBeenCalled();
 

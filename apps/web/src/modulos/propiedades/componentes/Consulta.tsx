@@ -2,6 +2,7 @@ import { linkWhatsApp, mensajeConsultaPropiedad, type Propiedad } from "@asociad
 import { useState } from "react";
 import { Boton, BotonEnlace } from "../../../componentes/Boton";
 import { useConfiguracion } from "../../../datos/configuracion";
+import { registrarConsulta } from "../../../datos/registroConsultas";
 import estilos from "./Consulta.module.css";
 
 /** Precio y llamado a consultar: WhatsApp con el mensaje armado y botón para compartir. */
@@ -36,6 +37,7 @@ export function Consulta({ propiedad, precio }: { propiedad: Propiedad; precio: 
           href={whatsapp}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => registrarConsulta({ origen: "ficha", propiedad_id: propiedad.id })}
         >
           {cerrada ? "Consultar por otras propiedades" : "Consultar por WhatsApp"}
         </BotonEnlace>

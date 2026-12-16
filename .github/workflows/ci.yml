@@ -30,6 +30,32 @@ jobs:
           POSTGRES_PASSWORD: ci
           MINIO_ROOT_PASSWORD: ci
 
+  # Repositorios contra Postgres + PostGIS reales (misma suite de contrato que en memoria).
+  postgis:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:17-3.5
+        env:
+          # Base efímera del job, solo accesible desde el runner: sin contraseña.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test -w @asociados/api
+
   secretos:
     runs-on: ubuntu-latest
     steps:

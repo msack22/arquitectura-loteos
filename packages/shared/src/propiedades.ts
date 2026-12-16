@@ -114,11 +114,23 @@ export const PropiedadSchema = z.object({
     .default([]),
   ubicacion: z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) }).nullable(),
   destacada: z.boolean().default(false),
-  /** Solo loteos con plano: GeoJSON de lotes (ver LoteoGeoJSONSchema). */
-  lotes_geojson: UrlSeguraSchema.optional(),
 });
 export type Propiedad = z.infer<typeof PropiedadSchema>;
 export const ListaPropiedadesSchema = z.array(PropiedadSchema).max(5000);
+
+/** Lo que se carga en el panel: el id y el slug los pone el servidor. */
+export const PropiedadEntradaSchema = PropiedadSchema.omit({ id: true, slug: true });
+export type PropiedadEntrada = z.infer<typeof PropiedadEntradaSchema>;
+
+/** "Casa en Barrio Norte, 3 dormitorios" → "casa-en-barrio-norte-3-dormitorios". */
+export function slugificar(texto: string): string {
+  const slug = normalizar(texto)
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/, "");
+  return slug || "propiedad";
+}
 
 export const rutaPropiedad = (p: Pick<Propiedad, "id" | "slug">) => `/propiedad/${p.id}-${p.slug}`;
 

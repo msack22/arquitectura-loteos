@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { contarPorEstado, LoteoGeoJSONSchema } from "../packages/shared/src/index.ts";
 
-const ruta = process.argv[2] ?? "apps/web/public/lotes.geojson";
+const ruta = process.argv[2] ?? "apps/api/datos-ejemplo/loteos/1.geojson";
 const resultado = LoteoGeoJSONSchema.safeParse(JSON.parse(readFileSync(ruta, "utf8")));
 if (!resultado.success) {
   console.error(`${ruta} tiene errores:`);

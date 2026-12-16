@@ -1,14 +1,13 @@
 import { ListaPropiedadesSchema, type Propiedad } from "@asociados/shared";
 import { useQuery } from "@tanstack/react-query";
-import { obtenerJson } from "./consultas";
+import { obtenerJson } from "./api";
 
-/** Hasta el Sprint 3 las propiedades son ejemplos en public/; después vienen de GET /api/propiedades. */
-const URL_PROPIEDADES = "/propiedades.json";
+export const CLAVE_PROPIEDADES = ["propiedades"] as const;
 
 export function usePropiedades() {
   return useQuery({
-    queryKey: ["propiedades"],
-    queryFn: ({ signal }) => obtenerJson(URL_PROPIEDADES, ListaPropiedadesSchema, signal),
+    queryKey: CLAVE_PROPIEDADES,
+    queryFn: ({ signal }) => obtenerJson("/api/propiedades", ListaPropiedadesSchema, signal),
   });
 }
 

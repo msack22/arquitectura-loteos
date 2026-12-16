@@ -60,7 +60,8 @@ reemplazala en `config.js`.
 
 ## 3. Pasar el plano del agrimensor (DWG/DXF) a GeoJSON con QGIS
 
-El sitio lee los lotes de `apps/web/public/lotes.geojson`. Para armarlo desde el plano de mensura:
+Cada loteo es una propiedad con operación **Loteo**; sus lotes se cargan desde el panel (**Loteos y lotes → Importar
+plano**) con un GeoJSON. Para armarlo desde el plano de mensura:
 
 1. **DWG a DXF.** QGIS no abre DWG de todas las versiones. Pedile el plano al agrimensor en **DXF**, o convertilo con
    el conversor gratuito *ODA File Converter*.
@@ -95,14 +96,19 @@ El sitio lee los lotes de `apps/web/public/lotes.geojson`. Para armarlo desde el
 
    `altura_referencia_m` es la altura aproximada del terreno sobre el elipsoide. En Gualeguaychú ronda los 30 m y
    sirve para apuntar la cámara del 3D. Si al volar a un lote la cámara queda muy alta o muy baja, ajustala.
-8. **Validar y publicar.** Guardá el archivo como `apps/web/public/lotes.geojson` y corré `npm run validar-lotes`. El
-   validador marca:
+8. **Validar e importar.** Corré `npm run validar-lotes -- ruta/al/archivo.geojson` y después importalo desde el
+   panel. El validador (y el panel, que hace la misma revisión) marca:
    - campos faltantes;
    - estados mal escritos;
    - polígonos abiertos;
    - ids repetidos.
 
-Para volver a generar el loteo de ejemplo en otro lugar: `npm run lotes -- --lat=-33.03 --lon=-58.57` (con `=`, porque las coordenadas son negativas).
+**Actualizar un plano ya cargado.** Al importar de nuevo, los lotes con el mismo `id` conservan el estado, el precio y la
+reserva que se cargaron en el panel; solo cambian la forma, la manzana, el número y la superficie. Un lote que ya no está
+en el archivo se borra si está disponible; si está reservado o vendido, la importación se rechaza para no perderlo. Un
+lote nuevo que llega como `reservado` queda reservado 30 días.
+
+Para volver a generar el loteo de ejemplo (`apps/api/datos-ejemplo/loteos/1.geojson`) en otro lugar: `npm run lotes -- --lat=-33.03 --lon=-58.57` (con `=`, porque las coordenadas son negativas).
 
 ## 4. Actualizar la versión de Cesium
 

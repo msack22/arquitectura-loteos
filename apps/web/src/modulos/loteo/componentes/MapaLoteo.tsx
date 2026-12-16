@@ -1,7 +1,9 @@
 import { contarPorEstado } from "@asociados/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Boton } from "../../../componentes/Boton";
+import { ErrorApi } from "../../../datos/api";
 import { useConfiguracion } from "../../../datos/configuracion";
+import { registrarConsulta } from "../../../datos/registroConsultas";
 import { useLoteo } from "../useLoteo";
 import { FichaLote } from "./FichaLote";
 import { Leyenda } from "./Leyenda";
@@ -13,8 +15,8 @@ import { VistaMapa3D } from "./VistaMapa3D";
 type Vista = "plano" | "3d";
 
 /** Plano 2D + mapa 3D + tabla de lotes de un loteo. Va dentro de la ficha de la propiedad. */
-export function MapaLoteo({ url }: { url: string }) {
-  const consulta = useLoteo(url);
+export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
+  const consulta = useLoteo(propiedadId);
   const config = useConfiguracion();
   const [vista, setVista] = useState<Vista>("plano");
   const [abierto3D, setAbierto3D] = useState(false); // una vez abierto queda montado (una sesión por visita)
@@ -35,7 +37,16 @@ export function MapaLoteo({ url }: { url: string }) {
   }, []);
 
   if (consulta.isPending) return <p role="status">Cargando el plano del loteo…</p>;
-  if (!datos) return <p role="status">No pudimos cargar el plano del loteo. Probá de nuevo en un rato.</p>;
+  if (!datos) {
+    const sinPlano = consulta.error instanceof ErrorApi && consulta.error.status === 404;
+    return (
+      <p role="status">
+        {sinPlano
+          ? "Estamos preparando el plano de este loteo. Consultanos por los lotes disponibles."
+          : "No pudimos cargar el plano del loteo. Probá de nuevo en un rato."}
+      </p>
+    );
+  }
 
   const clave = config?.googleMapsKey ?? "";
   const hay3D = clave !== "" && !error3D;
@@ -110,6 +121,9 @@ export function MapaLoteo({ url }: { url: string }) {
             lote={loteElegido}
             nombreLoteo={datos.loteo.nombre}
             whatsapp={config?.whatsapp ?? ""}
+            alConsultar={() =>
+              registrarConsulta({ origen: "lote", propiedad_id: propiedadId, lote_id: loteElegido.id })
+            }
             onCerrar={() => setElegido(null)}
           />
         )}

@@ -8,10 +8,12 @@ interface Props {
   lote: Lote;
   nombreLoteo: string;
   whatsapp: string;
+  /** Se llama al tocar "Consultar por WhatsApp" (registro de la consulta). */
+  alConsultar?: () => void;
   onCerrar: () => void;
 }
 
-export function FichaLote({ lote, nombreLoteo, whatsapp, onCerrar }: Props) {
+export function FichaLote({ lote, nombreLoteo, whatsapp, alConsultar, onCerrar }: Props) {
   const link = linkWhatsApp(whatsapp, mensajeConsultaLote(lote, nombreLoteo));
   return (
     <aside className={estilos.ficha} aria-labelledby="ficha-lote-titulo" aria-live="polite">
@@ -41,7 +43,14 @@ export function FichaLote({ lote, nombreLoteo, whatsapp, onCerrar }: Props) {
         <dd>{lote.estado === "vendido" ? "—" : formatearPrecio(lote.precio_usd)}</dd>
       </dl>
       {link ? (
-        <BotonEnlace variante="whatsapp" anchoCompleto href={link} target="_blank" rel="noopener noreferrer">
+        <BotonEnlace
+          variante="whatsapp"
+          anchoCompleto
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={alConsultar}
+        >
           Consultar por WhatsApp
         </BotonEnlace>
       ) : (

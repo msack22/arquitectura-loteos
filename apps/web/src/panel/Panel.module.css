@@ -1,0 +1,141 @@
+/* Panel interno: usa los tokens del tema (claro u oscuro según data-tema). */
+.panel {
+  min-height: 100vh;
+  background: var(--fondo);
+  color: var(--texto);
+}
+:global(html[data-tema="oscuro"]) {
+  background: #1a1a19;
+}
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 24px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde);
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--texto);
+  font-weight: 700;
+  text-decoration: none;
+}
+/* El logo del sitio es blanco (va sobre fondo oscuro): en el tema claro se oscurece. */
+.logo {
+  height: 34px;
+  width: auto;
+  filter: brightness(0.25);
+}
+[data-tema="oscuro"] .logo {
+  filter: none;
+}
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.quien {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+}
+.quien span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+.cuerpo {
+  display: flex;
+  min-height: calc(100vh - 64px);
+}
+.principal {
+  flex: 1;
+  min-width: 0;
+  padding: 28px 32px 64px;
+}
+@media (max-width: 760px) {
+  .cuerpo {
+    flex-direction: column;
+  }
+  .principal {
+    padding: 20px 16px 48px;
+  }
+  .quien {
+    text-align: left;
+  }
+}
+
+/* Piezas comunes de las páginas del panel */
+.encabezado {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.encabezado h1 {
+  margin: 0;
+  font-size: 26px;
+}
+.encabezado p {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+}
+.tarjeta {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  padding: 20px;
+}
+.barraHerramientas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.suave {
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+.error {
+  margin: 0;
+  color: var(--texto-vendido);
+  font-weight: 500;
+}
+.exito {
+  margin: 0;
+  color: var(--texto-disponible);
+  font-weight: 500;
+}
+[data-tema="oscuro"] .error {
+  color: #ff8a80;
+}
+[data-tema="oscuro"] .exito {
+  color: #6fdc9e;
+}
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.enlace {
+  color: var(--activo-texto);
+  font-weight: 500;
+}

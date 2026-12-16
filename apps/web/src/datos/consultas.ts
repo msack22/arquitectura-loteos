@@ -1,18 +1,15 @@
 import { QueryClient } from "@tanstack/react-query";
+import { ErrorApi } from "./api";
 
 export function crearClienteConsultas() {
   return new QueryClient({
-    defaultOptions: { queries: { staleTime: 5 * 60_000, retry: 1, refetchOnWindowFocus: false } },
+    defaultOptions: {
+      queries: {
+        staleTime: 5 * 60_000,
+        // Un 4xx no se arregla reintentando.
+        retry: (intentos, error) => !(error instanceof ErrorApi && error.status < 500) && intentos < 1,
+        refetchOnWindowFocus: false,
+      },
+    },
   });
-}
-
-/** GET de JSON validado con Zod: lo que llega del servidor no se usa sin validar. */
-export async function obtenerJson<T>(
-  url: string,
-  esquema: { parse: (d: unknown) => T },
-  signal?: AbortSignal,
-) {
-  const respuesta = await fetch(url, { signal, headers: { accept: "application/json" } });
-  if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status} en ${url}`);
-  return esquema.parse(await respuesta.json());
 }

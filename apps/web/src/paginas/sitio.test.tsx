@@ -11,9 +11,9 @@ import { Propiedad } from "./Propiedad";
 
 const leer = (archivo: string) => readFileSync(resolve(process.cwd(), "src/pruebas", archivo), "utf8");
 const ARCHIVOS: Record<string, string> = {
-  "/propiedades.json": leer("propiedades-ejemplo.json"),
-  "/lotes.geojson": leer("lotes-ejemplo.geojson"),
-  "/loteos/solares-de-ejemplo.geojson": leer("lotes-ejemplo.geojson"),
+  "/api/propiedades": leer("propiedades-ejemplo.json"),
+  "/api/loteos/1": leer("lotes-ejemplo.geojson"),
+  "/api/loteos/2": leer("lotes-ejemplo.geojson"),
 };
 
 beforeEach(() => {
@@ -106,6 +106,11 @@ describe("ficha de propiedad", () => {
     expect(within(screen.getByRole("region", { name: "Servicios" })).getByText("Pileta")).toBeInTheDocument();
     const whatsapp = await screen.findByRole("link", { name: "Consultar por WhatsApp" });
     expect(decodeURIComponent(whatsapp.getAttribute("href")!)).toContain("(ref. 3)");
+    fireEvent.click(whatsapp);
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/consultas",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ origen: "ficha", propiedad_id: 3 }) }),
+    );
     expect(screen.getByRole("region", { name: "Otras propiedades" })).toBeInTheDocument();
   });
 
@@ -126,6 +131,16 @@ describe("ficha de propiedad", () => {
     expect(await screen.findByRole("heading", { name: "Plano del loteo" })).toBeInTheDocument();
     expect(await screen.findByRole("group", { name: /Plano del loteo/ })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Lotes del loteo" })).toBeInTheDocument();
+  });
+
+  it("un loteo sin plano cargado lo avisa en vez de mostrar un error", async () => {
+    delete ARCHIVOS["/api/loteos/1"];
+    try {
+      ficha("/propiedad/1-loteo-de-ejemplo");
+      expect(await screen.findByText(/Estamos preparando el plano/)).toBeInTheDocument();
+    } finally {
+      ARCHIVOS["/api/loteos/1"] = leer("lotes-ejemplo.geojson");
+    }
   });
 
   it("una propiedad vendida no muestra precio", async () => {

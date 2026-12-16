@@ -61,3 +61,52 @@ export function contarPorEstado(lotes: readonly Pick<Lote, "estado">[]): Record<
   for (const l of lotes) conteo[l.estado] += 1;
   return conteo;
 }
+
+// ---------------------------------------------------------------------------
+// Panel: lotes con su reserva, cambios e historial
+
+/** Fecha sin hora (AAAA-MM-DD), en la zona horaria de Argentina. */
+export const FechaSchema = z.iso.date();
+
+export const LotePanelSchema = LoteSchema.extend({
+  /** Solo para lotes reservados: el día en que vence la reserva (inclusive). */
+  reserva_vence_el: FechaSchema.nullable(),
+});
+export type LotePanel = z.infer<typeof LotePanelSchema>;
+
+export const LoteoPanelSchema = z.object({
+  propiedad_id: z.number().int().positive(),
+  loteo: DatosLoteoSchema,
+  lotes: z.array(LotePanelSchema),
+});
+export type LoteoPanel = z.infer<typeof LoteoPanelSchema>;
+
+export const CambioLoteSchema = z
+  .object({
+    estado: EstadoLoteSchema.optional(),
+    precio_usd: z.number().nonnegative().max(1_000_000_000).optional(),
+    reserva_vence_el: FechaSchema.optional(),
+  })
+  .strict()
+  .refine((c) => Object.values(c).some((v) => v !== undefined), "No hay nada para cambiar");
+export type CambioLote = z.infer<typeof CambioLoteSchema>;
+
+export const CAMPOS_HISTORIAL = ["estado", "precio_usd", "reserva_vence_el"] as const;
+
+export const RegistroHistorialSchema = z.object({
+  fecha: z.iso.datetime({ offset: true }),
+  usuario: z.string().max(80),
+  campo: z.enum(CAMPOS_HISTORIAL),
+  antes: z.string().max(40).nullable(),
+  despues: z.string().max(40).nullable(),
+});
+export type RegistroHistorial = z.infer<typeof RegistroHistorialSchema>;
+
+export const ResultadoImportacionSchema = z.object({
+  nuevos: z.number().int().min(0),
+  actualizados: z.number().int().min(0),
+  borrados: z.number().int().min(0),
+});
+export type ResultadoImportacion = z.infer<typeof ResultadoImportacionSchema>;
+
+export const rutaApiLoteo = (propiedadId: number) => `/api/loteos/${propiedadId}`;

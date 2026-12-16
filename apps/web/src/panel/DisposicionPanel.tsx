@@ -1,0 +1,77 @@
+import { ETIQUETA_ROL } from "@asociados/shared";
+import { useEffect } from "react";
+import { Outlet, useLocation } from "react-router";
+import { BarraLateral, type GrupoNavegacion } from "../componentes/BarraLateral";
+import { Boton } from "../componentes/Boton";
+import { ImagenMarca } from "../componentes/ImagenMarca";
+import { SelectorTema } from "../componentes/SelectorTema";
+import { useSalir, useSesion } from "../datos/sesion";
+import { useTema } from "../hooks/useTema";
+import estilos from "./Panel.module.css";
+
+const GRUPOS: GrupoNavegacion[] = [
+  {
+    titulo: "Inmobiliaria",
+    enlaces: [
+      { etiqueta: "Propiedades", href: "/panel/propiedades" },
+      { etiqueta: "Loteos y lotes", href: "/panel/loteos" },
+      { etiqueta: "Consultas", href: "/panel/consultas" },
+    ],
+  },
+];
+
+export function DisposicionPanel() {
+  const { tema, alternar } = useTema();
+  const sesion = useSesion().data;
+  const salir = useSalir();
+  const { pathname } = useLocation();
+
+  // El color de fondo del documento acompaña al tema (se ve al desplazar más allá del borde).
+  useEffect(() => {
+    document.documentElement.dataset.tema = tema;
+    return () => {
+      delete document.documentElement.dataset.tema;
+    };
+  }, [tema]);
+
+  const grupos = GRUPOS.map((g) => ({
+    ...g,
+    enlaces: g.enlaces.map((e) => ({ ...e, activo: pathname.startsWith(e.href) })),
+  }));
+
+  return (
+    <div className={estilos.panel} data-tema={tema}>
+      <title>Panel · Asociados</title>
+      <meta name="robots" content="noindex" />
+      <header className={estilos.cabecera}>
+        <a href="/" className={estilos.marca} aria-label="Ir al sitio público">
+          <ImagenMarca archivo="logo.svg" alt="" className={estilos.logo} />
+          <span>Panel</span>
+        </a>
+        <div className={estilos.usuario}>
+          {sesion && (
+            <p className={estilos.quien}>
+              {sesion.usuario.nombre}
+              <span>{ETIQUETA_ROL[sesion.usuario.rol]}</span>
+            </p>
+          )}
+          <SelectorTema tema={tema} onAlternar={alternar} />
+          <Boton
+            variante="secundario"
+            tamano="chico"
+            onClick={() => salir.mutate()}
+            disabled={salir.isPending}
+          >
+            Salir
+          </Boton>
+        </div>
+      </header>
+      <div className={estilos.cuerpo}>
+        <BarraLateral grupos={grupos} />
+        <main className={estilos.principal}>
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

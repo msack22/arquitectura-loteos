@@ -1,8 +1,8 @@
-// Genera apps/web/public/lotes.geojson: 2 manzanas × 12 lotes de 20 × 40 m con una calle de 14 m en el medio.
+// Genera apps/api/datos-ejemplo/loteos/1.geojson: 2 manzanas × 12 lotes de 20 × 40 m con una calle de 14 m en el medio.
 // Datos ficticios para probar el mapa. El loteo real se carga desde el plano del agrimensor (ver docs/MAPA-3D.md).
 //
 // Uso: node scripts/generar-lotes.mjs [--lat=-33.0285] [--lon=-58.5755] [--nombre "Loteo de ejemplo"]
-//        [--salida apps/web/public/lotes.geojson]
+//        [--salida apps/api/datos-ejemplo/loteos/1.geojson]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -72,7 +72,7 @@ const loteo = {
 };
 const destino = values.salida
   ? resolve(values.salida)
-  : fileURLToPath(new URL("../apps/web/public/lotes.geojson", import.meta.url));
+  : fileURLToPath(new URL("../apps/api/datos-ejemplo/loteos/1.geojson", import.meta.url));
 mkdirSync(dirname(destino), { recursive: true });
 writeFileSync(destino, JSON.stringify(loteo, null, 1) + "\n");
 console.log(`${features.length} lotes escritos en ${destino}`);

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import estilos from "./BarraLateral.module.css";
 
 export interface GrupoNavegacion {
@@ -15,14 +16,14 @@ export function BarraLateral({ grupos, pie }: { grupos: GrupoNavegacion[]; pie?:
           <ul className={estilos.lista}>
             {g.enlaces.map((e) => (
               <li key={e.href}>
-                <a
-                  href={e.href}
+                <Link
+                  to={e.href}
                   className={e.activo ? `${estilos.enlace} ${estilos.activo}` : estilos.enlace}
                   aria-current={e.activo ? "page" : undefined}
                 >
                   {e.etiqueta}
                   {e.contador ? <span className={estilos.contador}>{e.contador}</span> : null}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

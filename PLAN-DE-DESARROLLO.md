@@ -20,7 +20,7 @@ Vista previa del diseño (lienzo en Claude): https://claude.ai/artifact/NACRnqhc
 | Estilos | CSS con variables (tokens) y CSS Modules. Sitio público con la marca actual: rojo `#b30d09` (hover `#9b0b08`), grises `#3b3b3a` / `#6f6f6e`, fondos `#ffffff` / `#f3f4f4`, bordes `#e8e8e8`, tipografía Roboto. Panel con **tema claro y oscuro**. | Mismos colores e imágenes que el sitio actual, con componentes nuevos. |
 | Backend | Node.js 22 LTS + Fastify + TypeScript, validación con Zod | Lo pedido (Node). Fastify es rápido, tipado y con buen ecosistema de plugins (cookies, multipart, rate limit). |
 | Base de datos | PostgreSQL 16 + PostGIS | Los lotes son polígonos: PostGIS los guarda y los devuelve como GeoJSON (`ST_AsGeoJSON`). |
-| Acceso a datos | Drizzle ORM + SQL directo para geometrías | Drizzle maneja tipos y migraciones; las consultas espaciales van en SQL. |
+| Acceso a datos | `pg` con SQL parametrizado y migraciones SQL numeradas (`apps/api/migraciones`) | Decidido en el Sprint 3: las consultas de PostGIS son SQL igual, y los repositorios ya aíslan el acceso a datos; un ORM sumaba una dependencia sin ahorrar código. Lo que sale de la base se valida con Zod. |
 | Archivos (planos en PDF, fotos, comprobantes) | Almacenamiento S3 compatible (MinIO en local, Cloudflare R2 o S3 en producción), URLs firmadas | Los planos pesan; no van en la base. |
 | Autenticación | Email + contraseña (argon2), sesión en cookie `httpOnly` + `SameSite=Lax`, roles | Simple y seguro. Sin tokens en `localStorage`. |
 | Mapa 3D | CesiumJS **1.148.1** por CDN (versión fijada) + Google Photorealistic 3D Tiles. Sin Cesium ion. | Requisito. Última versión publicada (diciembre 2026). |
@@ -176,9 +176,15 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
 - API Fastify: loteos, manzanas y lotes (GeoJSON desde PostGIS), propiedades en venta y alquiler con fotos.
 - Login con sesión en cookie, roles, rate limit en login, CSRF en formularios.
 - Panel: lotes con cambio de estado y precio (con historial), reservas con vencimiento, alta de propiedades.
-- Registro de consultas: el botón de WhatsApp llama a `POST /api/leads` antes de abrir `wa.me`.
+- Registro de consultas: el botón de WhatsApp llama a `POST /api/consultas` antes de abrir `wa.me`. Se guarda qué se
+  consultó y cuándo, sin datos de la persona (la conversación sigue en WhatsApp).
 - Importar el GeoJSON exportado de QGIS.
 - **Listo cuando:** lo que se carga en el panel aparece en el sitio público y cada consulta queda registrada.
+- **Hecho:** API con módulos `auth`, `propiedades`, `loteos`, `consultas` y `archivos` (fotos en disco; S3/R2 en el
+  Sprint 7). Cada repositorio tiene versión en memoria (desarrollo sin Docker) y en Postgres/PostGIS, probadas con la
+  misma suite de contrato (la de PostGIS corre en CI). Panel en `/panel` con tema claro y oscuro: propiedades con fotos,
+  lotes con estado, reserva, precio e historial, importación del plano y consultas. Una reserva vencida vuelve sola a
+  disponible.
 
 ### Sprint 4 — Proyectos, clientes y etapas
 - Alta de proyecto (cliente, lote del loteo o dirección, tipo de obra, m²), contactos (clientes, contratistas, proveedores).
@@ -244,7 +250,7 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
 apps/
   web/            React + Vite (sitio público + panel)
     public/lotes.geojson, config.example.js
-  api/            Fastify + Drizzle
+  api/            Fastify + pg (PostGIS); datos-ejemplo/, migraciones/
 packages/
   shared/         tipos y esquemas Zod compartidos
 docs/             guías (Google Cloud, QGIS, despliegue)

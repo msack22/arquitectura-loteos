@@ -1,4 +1,10 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
 import estilos from "./Campo.module.css";
 
 interface Envoltura {
@@ -75,5 +81,40 @@ export function CampoSelect({
         {children}
       </select>
     </Marco>
+  );
+}
+
+export function CampoAreaTexto({
+  etiqueta,
+  ayuda,
+  error,
+  id,
+  ...resto
+}: Envoltura & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const auto = useId();
+  const campoId = id ?? auto;
+  return (
+    <Marco etiqueta={etiqueta} ayuda={ayuda} error={error} id={campoId}>
+      <textarea
+        id={campoId}
+        className={`${estilos.control} ${estilos.area}`}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(campoId, { etiqueta, ayuda, error })}
+        {...resto}
+      />
+    </Marco>
+  );
+}
+
+/** Casilla de verificación con su texto al lado. */
+export function Casilla({
+  etiqueta,
+  ...resto
+}: { etiqueta: string } & InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className={estilos.casilla}>
+      <input type="checkbox" {...resto} />
+      {etiqueta}
+    </label>
   );
 }

@@ -134,3 +134,22 @@ describe("utilidades del listado", () => {
     expect(ids(similares(lista, lista[0]!))).toEqual([5, 2, 3]);
   });
 });
+
+describe("slugificar", () => {
+  it("arma el slug del título sin tildes ni signos", async () => {
+    const { slugificar } = await import("./propiedades.ts");
+    expect(slugificar("Casa en Barrio Norte, 3 dormitorios")).toBe("casa-en-barrio-norte-3-dormitorios");
+    expect(slugificar("Dúplex ¡a estrenar!")).toBe("duplex-a-estrenar");
+    expect(slugificar("¿?")).toBe("propiedad");
+  });
+});
+
+describe("consultas", () => {
+  it("no acepta datos personales ni consultas incompletas", async () => {
+    const { NuevaConsultaSchema } = await import("./consultas.ts");
+    expect(NuevaConsultaSchema.safeParse({ origen: "ficha", propiedad_id: 3 }).success).toBe(true);
+    expect(NuevaConsultaSchema.safeParse({ origen: "general", telefono: "1" }).success).toBe(false);
+    expect(NuevaConsultaSchema.safeParse({ origen: "lote", propiedad_id: 1 }).success).toBe(false);
+    expect(NuevaConsultaSchema.safeParse({ origen: "ficha" }).success).toBe(false);
+  });
+});

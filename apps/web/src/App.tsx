@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { crearClienteConsultas } from "./datos/consultas";
 import { SitioPublico } from "./disposicion/SitioPublico";
@@ -11,6 +11,8 @@ import { NoEncontrada } from "./paginas/NoEncontrada";
 import { Propiedad } from "./paginas/Propiedad";
 import { QuienesSomos } from "./paginas/QuienesSomos";
 
+const RutasPanel = lazy(() => import("./panel/RutasPanel"));
+
 /** Mismas URLs que el sitio actual, para no perder enlaces ni posicionamiento. */
 export function App() {
   const [clienteConsultas] = useState(crearClienteConsultas);
@@ -18,6 +20,14 @@ export function App() {
     <QueryClientProvider client={clienteConsultas}>
       <BrowserRouter>
         <Routes>
+          <Route
+            path="panel/*"
+            element={
+              <Suspense fallback={<p role="status">Cargando el panel…</p>}>
+                <RutasPanel />
+              </Suspense>
+            }
+          />
           <Route element={<SitioPublico />}>
             <Route index element={<Inicio />} />
             <Route path="venta" element={<Listado key="venta" operacion="venta" />} />

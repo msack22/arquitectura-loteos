@@ -99,13 +99,13 @@ export function Propiedad() {
         </aside>
       </div>
 
-      {propiedad.lotes_geojson && (
+      {propiedad.operacion === "loteo" && (
         <section className={`contenedor ${estilos.seccionAncha}`} aria-labelledby="titulo-plano">
           <h2 id="titulo-plano">Plano del loteo</h2>
           <p className={estilos.ayuda}>
             Elegí un lote para ver su superficie, el precio y consultarnos por WhatsApp.
           </p>
-          <MapaLoteo url={propiedad.lotes_geojson} />
+          <MapaLoteo propiedadId={propiedad.id} />
         </section>
       )}
 

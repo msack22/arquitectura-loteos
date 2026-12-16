@@ -1,11 +1,20 @@
 import { randomUUID } from "node:crypto";
+import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
+import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";
 import type { Config } from "./config.ts";
-import { opcionesLogger } from "./compartido/logger.ts";
 import { registrarManejoDeErrores } from "./compartido/errores.ts";
+import { opcionesLogger } from "./compartido/logger.ts";
+import { registrarControlDeOrigen } from "./compartido/origen.ts";
 import type { Contenedor } from "./contenedor.ts";
+import { rutasArchivos } from "./modulos/archivos/http/rutas.ts";
+import { opcionesCookie, registrarAutenticacion } from "./modulos/auth/http/autenticacion.ts";
+import { rutasAuth } from "./modulos/auth/http/rutas.ts";
+import { rutasConsultas } from "./modulos/consultas/http/rutas.ts";
+import { rutasLoteos } from "./modulos/loteos/http/rutas.ts";
+import { rutasPropiedades } from "./modulos/propiedades/http/rutas.ts";
 import { rutasSalud } from "./modulos/salud/http/rutas.ts";
 
 export async function construirApp(config: Config, contenedor: Contenedor) {
@@ -18,8 +27,27 @@ export async function construirApp(config: Config, contenedor: Contenedor) {
 
   await app.register(helmet);
   await app.register(rateLimit, { max: 300, timeWindow: "1 minute" });
+  await app.register(cookie);
+  await app.register(multipart);
   registrarManejoDeErrores(app);
+  // Los datos de la API cambian desde el panel: el navegador siempre vuelve a preguntar (sin copias viejas).
+  app.addHook("onSend", async (request, reply) => {
+    if (request.url.startsWith("/api/") && !reply.hasHeader("cache-control")) {
+      reply.header("cache-control", "no-store");
+    }
+  });
+  registrarControlDeOrigen(app, config.ORIGENES_PERMITIDOS);
+
+  const cookieSesion = opcionesCookie(config.NODE_ENV === "production");
+  registrarAutenticacion(app, contenedor.auth.validar, cookieSesion);
 
   await app.register(rutasSalud(contenedor.consultarSalud));
+  await app.register(rutasAuth(contenedor.auth, cookieSesion));
+  await app.register(rutasPropiedades(contenedor.propiedades));
+  await app.register(rutasLoteos(contenedor.loteos));
+  await app.register(rutasConsultas(contenedor.consultas));
+  await app.register(rutasArchivos(contenedor.fotos.subir, contenedor.fotos.almacenamiento));
+
+  app.addHook("onClose", () => contenedor.cerrar());
   return app;
 }
