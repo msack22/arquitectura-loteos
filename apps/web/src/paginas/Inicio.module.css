@@ -1,0 +1,113 @@
+.portada {
+  position: relative;
+  min-height: 600px;
+  display: flex;
+  align-items: flex-end;
+  color: var(--blanco);
+  background: var(--gris-600);
+}
+.portadaFoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.velo {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.38);
+}
+.portadaContenido {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 140px;
+  padding-bottom: 56px;
+}
+.antetitulo {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+.titulo {
+  margin: 0;
+  font-size: clamp(40px, 7vw, 68px);
+  font-weight: 900;
+  line-height: 1.02;
+}
+.bajada {
+  margin: 0;
+  max-width: 620px;
+  font-size: 18px;
+  font-weight: 300;
+  line-height: 1.5;
+}
+.seccion {
+  padding-block: 56px 16px;
+}
+.grillaCategorias {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+}
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.rotulo,
+.rotuloClaro {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--marca);
+}
+.rotuloClaro {
+  color: #ff8a80;
+}
+.h2 {
+  margin: 6px 0 0;
+  font-size: 36px;
+  font-weight: 700;
+}
+.grillaPropiedades {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 22px;
+}
+.banda {
+  margin-top: 56px;
+  background: var(--gris-800);
+  color: var(--blanco);
+}
+.bandaFila {
+  padding-block: 56px;
+}
+.bandaTexto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 620px;
+}
+.bandaTitulo {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1.08;
+}
+.bandaBajada {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--gris-200);
+}

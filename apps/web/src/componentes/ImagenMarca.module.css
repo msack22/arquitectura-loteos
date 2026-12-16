@@ -1,0 +1,6 @@
+.imagen {
+  object-fit: cover;
+}
+.reemplazo {
+  background: var(--gris-300);
+}

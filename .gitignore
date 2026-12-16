@@ -9,3 +9,5 @@ config.js
 .DS_Store
 uploads/
 coverage/
+# Fotos y logo del sitio actual: se bajan con `npm run marca`, no se versionan
+apps/web/public/marca/

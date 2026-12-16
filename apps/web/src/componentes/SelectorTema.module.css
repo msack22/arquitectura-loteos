@@ -1,0 +1,16 @@
+.selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: 14px;
+  cursor: pointer;
+}
+.selector[aria-pressed="true"] {
+  border-color: var(--activo-texto);
+}

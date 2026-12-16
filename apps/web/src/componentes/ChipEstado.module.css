@@ -1,0 +1,43 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+}
+.punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.disponible {
+  color: var(--texto-disponible);
+}
+.disponible .punto {
+  background: var(--lote-disponible);
+}
+.reservado {
+  color: var(--texto-reservado);
+}
+.reservado .punto {
+  background: var(--lote-reservado);
+}
+.vendido {
+  color: var(--texto-vendido);
+}
+.vendido .punto {
+  background: var(--lote-vendido);
+}
+[data-tema="oscuro"] .disponible {
+  color: #7fe0aa;
+}
+[data-tema="oscuro"] .reservado {
+  color: #f6d66b;
+}
+[data-tema="oscuro"] .vendido {
+  color: #ff8a80;
+}

@@ -1,0 +1,60 @@
+/* Marca del sitio actual (aasociados.com.ar): rojo, grises y Roboto. */
+:root {
+  --marca: #b30d09;
+  --marca-oscuro: #9b0b08;
+  --marca-vivo: #c51814;
+  --gris-900: #1f1f1e;
+  --gris-800: #3b3b3a;
+  --gris-600: #6f6f6e;
+  --gris-300: #dadbdc;
+  --gris-200: #e8e8e8;
+  --gris-100: #f3f4f4;
+  --blanco: #ffffff;
+  --whatsapp: #25d366;
+
+  /* Estados de lote: relleno (mapa) y texto legible sobre blanco */
+  --lote-disponible: #2fbf71;
+  --lote-reservado: #f2c230;
+  --lote-vendido: #e5484d;
+  --texto-disponible: #1d7f4a;
+  --texto-reservado: #8a6a00;
+  --texto-vendido: #b30d09;
+
+  --fuente: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radio-s: 8px;
+  --radio-m: 12px;
+  --radio-l: 16px;
+  --radio-pildora: 999px;
+  --sombra-suave: 0 1px 3px rgb(0 0 0 / 0.08);
+  --sombra-tarjeta: 0 14px 34px rgb(0 0 0 / 0.14);
+  --ancho-maximo: 1280px;
+
+  /* Tema claro (por defecto) */
+  --fondo: var(--gris-100);
+  --superficie: var(--blanco);
+  --borde: var(--gris-200);
+  --texto: var(--gris-800);
+  --texto-suave: var(--gris-600);
+  --primario: var(--marca);
+  --primario-hover: var(--marca-oscuro);
+  --activo-fondo: #fbeaea;
+  --activo-texto: var(--marca);
+  --tabla-cabecera: #f7f7f7;
+  --foco: var(--marca);
+}
+
+/* Tema oscuro del panel interno */
+[data-tema="oscuro"] {
+  --fondo: #1a1a19;
+  --superficie: #262625;
+  --borde: #3b3b3a;
+  --texto: #f3f4f4;
+  --texto-suave: #b4b4b2;
+  --primario: var(--marca-vivo);
+  --primario-hover: #a7130f;
+  --activo-fondo: #3d2120;
+  --activo-texto: #ff8a80;
+  --tabla-cabecera: #2e2e2d;
+  --foco: #ff8a80;
+  color-scheme: dark;
+}

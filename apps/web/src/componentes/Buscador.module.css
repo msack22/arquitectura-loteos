@@ -1,0 +1,51 @@
+.buscador {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px;
+  max-width: 920px;
+  border-radius: var(--radio-l);
+  background: var(--blanco);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.25);
+}
+.campo {
+  flex: 1 1 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 14px;
+}
+.campo + .campo {
+  border-left: 1px solid var(--gris-200);
+}
+.etiqueta {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--gris-600);
+}
+.control {
+  border: 0;
+  padding: 4px 0;
+  background: transparent;
+  color: var(--gris-800);
+  font-size: 15px;
+}
+.boton {
+  flex: 0 0 auto;
+  min-height: 52px;
+  border-radius: var(--radio-m);
+  padding: 0 30px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+@media (max-width: 640px) {
+  .campo + .campo {
+    border-left: 0;
+    border-top: 1px solid var(--gris-200);
+  }
+  .boton {
+    width: 100%;
+  }
+}

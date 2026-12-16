@@ -1,0 +1,29 @@
+.lista {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  border-radius: var(--radio-pildora);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+}
+.pestana {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pestana:hover {
+  background: var(--fondo);
+}
+.activa,
+.activa:hover {
+  background: var(--primario);
+  color: var(--blanco);
+  font-weight: 700;
+}

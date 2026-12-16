@@ -1,0 +1,67 @@
+.barra {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 240px;
+  padding: 18px 12px;
+  background: var(--superficie);
+  border-right: 1px solid var(--borde);
+}
+.titulo {
+  margin: 0 0 6px;
+  padding: 0 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.enlace {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: var(--radio-m);
+  color: var(--texto);
+  text-decoration: none;
+  font-size: 14px;
+}
+.enlace:hover {
+  background: var(--fondo);
+  color: var(--texto);
+}
+.activo,
+.activo:hover {
+  background: var(--activo-fondo);
+  color: var(--activo-texto);
+  font-weight: 700;
+}
+.contador {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--radio-pildora);
+  background: var(--primario);
+  color: var(--blanco);
+  font-size: 12px;
+  text-align: center;
+}
+.pie {
+  margin-top: auto;
+  padding: 0 2px;
+}
+@media (max-width: 760px) {
+  .barra {
+    width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid var(--borde);
+  }
+}

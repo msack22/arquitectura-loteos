@@ -1,0 +1,95 @@
+.tarjeta {
+  position: relative;
+  display: block;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  overflow: hidden;
+  background: var(--superficie);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+.tarjeta:hover,
+.tarjeta:focus-within {
+  box-shadow: var(--sombra-tarjeta);
+  transform: translateY(-3px);
+}
+.foto {
+  position: relative;
+}
+.imagen {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+}
+.operacion {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 6px 10px;
+  border-radius: var(--radio-pildora);
+  background: var(--marca);
+  color: var(--blanco);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+}
+.titulo {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.enlace {
+  color: var(--texto);
+  text-decoration: none;
+}
+/* Toda la tarjeta es clickeable a través del enlace del título */
+.enlace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.ubicacion {
+  margin: 0;
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+.pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--borde);
+}
+.precio {
+  font-size: 18px;
+}
+.ver {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--primario);
+}
+.imagenCategoria {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+.rotulo {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--marca);
+}
+.textoCategoria {
+  font-size: 18px;
+  font-weight: 500;
+}

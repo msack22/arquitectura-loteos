@@ -1,0 +1,35 @@
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.etiqueta {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--texto);
+}
+.control {
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--gris-300);
+  border-radius: var(--radio-s);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 15px;
+}
+[data-tema="oscuro"] .control {
+  border-color: var(--borde);
+}
+.control[aria-invalid="true"] {
+  border-color: var(--marca);
+}
+.ayuda,
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+.error {
+  color: var(--texto-vendido);
+  font-weight: 500;
+}

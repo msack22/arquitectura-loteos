@@ -1,0 +1,64 @@
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: var(--radio-pildora);
+  border: 1px solid transparent;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.boton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.chico {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.completo {
+  width: 100%;
+}
+.primario {
+  background: var(--primario);
+  color: var(--blanco);
+}
+.primario:hover:not(:disabled) {
+  background: var(--primario-hover);
+  color: var(--blanco);
+}
+.secundario {
+  background: var(--superficie);
+  color: var(--texto);
+  border-color: var(--borde);
+  font-weight: 500;
+}
+.secundario:hover:not(:disabled) {
+  border-color: var(--texto-suave);
+  color: var(--texto);
+}
+.fantasma {
+  background: transparent;
+  color: var(--primario);
+}
+.fantasma:hover:not(:disabled) {
+  background: var(--activo-fondo);
+  color: var(--primario-hover);
+}
+.whatsapp {
+  background: var(--whatsapp);
+  color: #0b2b17;
+}
+.whatsapp:hover:not(:disabled) {
+  background: #1fbd5a;
+  color: #0b2b17;
+}

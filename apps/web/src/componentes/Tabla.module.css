@@ -1,0 +1,35 @@
+.marco {
+  overflow-x: auto;
+  border-radius: var(--radio-m);
+}
+.tabla {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: clip;
+  font-size: 14px;
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+}
+.tabla th,
+.tabla td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+}
+.tabla thead th {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  background: var(--tabla-cabecera);
+}
+.tabla tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.tabla tbody tr:hover > * {
+  background: var(--fondo);
+}
