@@ -1,0 +1,23 @@
+.bloque {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.bloque > :last-child {
+  justify-self: stretch;
+}
+.elegida {
+  background: var(--activo-fondo);
+}
+.ver {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--marca);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ver:hover {
+  text-decoration: underline;
+}

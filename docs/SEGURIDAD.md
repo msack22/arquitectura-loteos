@@ -53,7 +53,9 @@ Ley 25.326 de Protección de Datos Personales (Argentina): se recolecta lo míni
 
 - Toda entrada se valida con Zod. SQL solo parametrizado (también en PostGIS). Nada de SQL armado por la IA.
 - Cabeceras con `@fastify/helmet`: CSP con lista explícita (CDN de Cesium fijado por versión, dominios de Google
-  Tiles), HSTS, `frame-ancestors 'none'`.
+  Tiles), HSTS, `frame-ancestors 'none'`. Para el mapa 3D el sitio necesita: `script-src` y `style-src`
+  `https://cdn.jsdelivr.net`, `connect-src` y `img-src` `https://tile.googleapis.com`, `worker-src blob:`.
+- Cesium se carga del CDN con **Subresource Integrity** (hash SHA-384): si el archivo cambia, el navegador no lo ejecuta.
 - La API escucha en `127.0.0.1` en desarrollo; los puertos de Docker también.
 - **Archivos (planos PDF, fotos, comprobantes):** bucket **privado**; se sirven con URLs firmadas que vencen en minutos;
   se valida tipo real (bytes iniciales, no solo la extensión) y tamaño; nombres generados por el sistema.

@@ -1,0 +1,80 @@
+.ficha {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  width: min(320px, calc(100% - 32px));
+  padding: 20px;
+  border-radius: var(--radio-l);
+  background: var(--blanco);
+  color: var(--gris-800);
+  box-shadow: var(--sombra-tarjeta);
+}
+.ficha > a {
+  justify-self: stretch;
+}
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 100%;
+}
+.antetitulo {
+  margin: 0;
+  color: var(--marca);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.titulo {
+  margin: 2px 0 0;
+  font-size: 28px;
+}
+.cerrar {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gris-100);
+  color: var(--gris-800);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cerrar:hover {
+  background: var(--gris-200);
+}
+.datos {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  width: 100%;
+  margin: 0;
+  font-size: 15px;
+}
+.datos dt {
+  color: var(--gris-600);
+}
+.datos dd {
+  margin: 0;
+  font-weight: 500;
+  text-align: right;
+}
+.aviso {
+  margin: 0;
+  color: var(--gris-600);
+  font-size: 14px;
+}
+@media (max-width: 640px) {
+  .ficha {
+    top: auto;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    width: auto;
+  }
+}

@@ -1,0 +1,51 @@
+.cabecera {
+  padding: 56px 0 32px;
+  background: var(--gris-800);
+  color: var(--blanco);
+}
+.antetitulo {
+  margin: 0 0 8px;
+  color: var(--gris-300);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.titulo {
+  margin: 0;
+  font-size: clamp(32px, 5vw, 52px);
+  line-height: 1.1;
+}
+.bajada {
+  max-width: 620px;
+  margin: 12px 0 0;
+  color: var(--gris-300);
+  font-size: 17px;
+}
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  min-height: 48px;
+  margin: 24px 0 16px;
+}
+.nota {
+  color: var(--gris-600);
+  font-size: 14px;
+}
+.mapa {
+  position: relative;
+  height: min(72vh, 680px);
+  min-height: 460px;
+  overflow: hidden;
+  border-radius: var(--radio-l);
+  box-shadow: var(--sombra-tarjeta);
+  scroll-margin-top: 16px;
+}
+.listado {
+  padding: 48px 0 80px;
+}
+.listado h2 {
+  margin: 0 0 16px;
+}

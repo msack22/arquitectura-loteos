@@ -9,4 +9,26 @@ Stack: React + Vite + TypeScript, Node.js (Fastify), PostgreSQL + PostGIS.
 
 El plan completo, con la investigación y los sprints, está en [PLAN-DE-DESARROLLO.md](PLAN-DE-DESARROLLO.md).
 
-> Estado: planificación. El código empieza en el Sprint 0.
+## Arrancar en local
+
+Necesita Node 24 (`.nvmrc`).
+
+```sh
+npm install
+npm run marca        # baja el logo y las fotos del sitio actual (no se versionan)
+npm run dev          # web en http://127.0.0.1:5173 y API en http://127.0.0.1:3101
+```
+
+Para el mapa 3D, copiá `apps/web/public/config.example.js` como `config.js` y cargá la clave de Google. Cómo crearla
+sin salir del cupo gratis, y cómo pasar el plano del agrimensor a GeoJSON: [docs/MAPA-3D.md](docs/MAPA-3D.md).
+
+| Comando | Qué hace |
+|---|---|
+| `npm test` | Pruebas de todos los paquetes |
+| `npm run lint` / `npm run typecheck` | Revisión de código y tipos |
+| `npm run lotes` | Genera el loteo de ejemplo (`apps/web/public/lotes.geojson`) |
+| `npm run validar-lotes` | Valida el GeoJSON de lotes antes de publicarlo |
+
+Documentación: [arquitectura](docs/ARQUITECTURA.md) · [seguridad](docs/SEGURIDAD.md) · [mapa 3D](docs/MAPA-3D.md).
+
+> Estado: Sprint 1 (mapa 3D del loteo).

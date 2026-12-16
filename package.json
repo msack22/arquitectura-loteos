@@ -17,7 +17,9 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "marca": "node scripts/descargar-marca.mjs"
+    "marca": "node scripts/descargar-marca.mjs",
+    "lotes": "node scripts/generar-lotes.mjs",
+    "validar-lotes": "tsx scripts/validar-lotes.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -26,6 +28,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0"
   }

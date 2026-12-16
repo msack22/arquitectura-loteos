@@ -1,0 +1,562 @@
+{
+  "type": "FeatureCollection",
+  "loteo": {
+    "nombre": "Loteo de ejemplo",
+    "localidad": "Gualeguaychú, Entre Ríos",
+    "altura_referencia_m": 30
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5755, -33.0285],
+            [-58.5752857, -33.0285],
+            [-58.5752857, -33.0281407],
+            [-58.5755, -33.0281407],
+            [-58.5755, -33.0285]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M1-L01",
+        "manzana": "1",
+        "lote": 1,
+        "superficie_m2": 800,
+        "precio_usd": 22500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5752857, -33.0285],
+            [-58.5750714, -33.0285],
+            [-58.5750714, -33.0281407],
+            [-58.5752857, -33.0281407],
+            [-58.5752857, -33.0285]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M1-L02",
+        "manzana": "1",
+        "lote": 2,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5750714, -33.0285],
+            [-58.5748571, -33.0285],
+            [-58.5748571, -33.0281407],
+            [-58.5750714, -33.0281407],
+            [-58.5750714, -33.0285]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M1-L03",
+        "manzana": "1",
+        "lote": 3,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "vendido"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5748571, -33.0285],
+            [-58.5746428, -33.0285],
+            [-58.5746428, -33.0281407],
+            [-58.5748571, -33.0281407],
+            [-58.5748571, -33.0285]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M1-L04",
+        "manzana": "1",
+        "lote": 4,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "reservado"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5746428, -33.0285],
+            [-58.5744285, -33.0285],
+            [-58.5744285, -33.0281407],
+            [-58.5746428, -33.0281407],
+            [-58.5746428, -33.0285]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M1-L05",
+        "manzana": "1",
+        "lote": 5,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5744285, -33.0285],
+            [-58.5742142, -33.0285],
+            [-58.5742142, -33.0281407],
+            [-58.5744285, -33.0281407],
+            [-58.5744285, -33.0285]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M1-L06",
+        "manzana": "1",
+        "lote": 6,
+        "superficie_m2": 800,
+        "precio_usd": 22500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5755, -33.0281407],
+            [-58.5752857, -33.0281407],
+            [-58.5752857, -33.0277814],
+            [-58.5755, -33.0277814],
+            [-58.5755, -33.0281407]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M1-L07",
+        "manzana": "1",
+        "lote": 7,
+        "superficie_m2": 800,
+        "precio_usd": 22500,
+        "estado": "vendido"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5752857, -33.0281407],
+            [-58.5750714, -33.0281407],
+            [-58.5750714, -33.0277814],
+            [-58.5752857, -33.0277814],
+            [-58.5752857, -33.0281407]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M1-L08",
+        "manzana": "1",
+        "lote": 8,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5750714, -33.0281407],
+            [-58.5748571, -33.0281407],
+            [-58.5748571, -33.0277814],
+            [-58.5750714, -33.0277814],
+            [-58.5750714, -33.0281407]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M1-L09",
+        "manzana": "1",
+        "lote": 9,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5748571, -33.0281407],
+            [-58.5746428, -33.0281407],
+            [-58.5746428, -33.0277814],
+            [-58.5748571, -33.0277814],
+            [-58.5748571, -33.0281407]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M1-L10",
+        "manzana": "1",
+        "lote": 10,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "reservado"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5746428, -33.0281407],
+            [-58.5744285, -33.0281407],
+            [-58.5744285, -33.0277814],
+            [-58.5746428, -33.0277814],
+            [-58.5746428, -33.0281407]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M1-L11",
+        "manzana": "1",
+        "lote": 11,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5744285, -33.0281407],
+            [-58.5742142, -33.0281407],
+            [-58.5742142, -33.0277814],
+            [-58.5744285, -33.0277814],
+            [-58.5744285, -33.0281407]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M1-L12",
+        "manzana": "1",
+        "lote": 12,
+        "superficie_m2": 800,
+        "precio_usd": 22500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5755, -33.0276556],
+            [-58.5752857, -33.0276556],
+            [-58.5752857, -33.0272963],
+            [-58.5755, -33.0272963],
+            [-58.5755, -33.0276556]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M2-L01",
+        "manzana": "2",
+        "lote": 1,
+        "superficie_m2": 800,
+        "precio_usd": 22500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5752857, -33.0276556],
+            [-58.5750714, -33.0276556],
+            [-58.5750714, -33.0272963],
+            [-58.5752857, -33.0272963],
+            [-58.5752857, -33.0276556]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M2-L02",
+        "manzana": "2",
+        "lote": 2,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "vendido"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5750714, -33.0276556],
+            [-58.5748571, -33.0276556],
+            [-58.5748571, -33.0272963],
+            [-58.5750714, -33.0272963],
+            [-58.5750714, -33.0276556]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M2-L03",
+        "manzana": "2",
+        "lote": 3,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5748571, -33.0276556],
+            [-58.5746428, -33.0276556],
+            [-58.5746428, -33.0272963],
+            [-58.5748571, -33.0272963],
+            [-58.5748571, -33.0276556]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M2-L04",
+        "manzana": "2",
+        "lote": 4,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5746428, -33.0276556],
+            [-58.5744285, -33.0276556],
+            [-58.5744285, -33.0272963],
+            [-58.5746428, -33.0272963],
+            [-58.5746428, -33.0276556]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M2-L05",
+        "manzana": "2",
+        "lote": 5,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "reservado"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5744285, -33.0276556],
+            [-58.5742142, -33.0276556],
+            [-58.5742142, -33.0272963],
+            [-58.5744285, -33.0272963],
+            [-58.5744285, -33.0276556]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M2-L06",
+        "manzana": "2",
+        "lote": 6,
+        "superficie_m2": 800,
+        "precio_usd": 22500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5755, -33.0272963],
+            [-58.5752857, -33.0272963],
+            [-58.5752857, -33.0269369],
+            [-58.5755, -33.0269369],
+            [-58.5755, -33.0272963]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M2-L07",
+        "manzana": "2",
+        "lote": 7,
+        "superficie_m2": 800,
+        "precio_usd": 22500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5752857, -33.0272963],
+            [-58.5750714, -33.0272963],
+            [-58.5750714, -33.0269369],
+            [-58.5752857, -33.0269369],
+            [-58.5752857, -33.0272963]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M2-L08",
+        "manzana": "2",
+        "lote": 8,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5750714, -33.0272963],
+            [-58.5748571, -33.0272963],
+            [-58.5748571, -33.0269369],
+            [-58.5750714, -33.0269369],
+            [-58.5750714, -33.0272963]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M2-L09",
+        "manzana": "2",
+        "lote": 9,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "vendido"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5748571, -33.0272963],
+            [-58.5746428, -33.0272963],
+            [-58.5746428, -33.0269369],
+            [-58.5748571, -33.0269369],
+            [-58.5748571, -33.0272963]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M2-L10",
+        "manzana": "2",
+        "lote": 10,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5746428, -33.0272963],
+            [-58.5744285, -33.0272963],
+            [-58.5744285, -33.0269369],
+            [-58.5746428, -33.0269369],
+            [-58.5746428, -33.0272963]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M2-L11",
+        "manzana": "2",
+        "lote": 11,
+        "superficie_m2": 800,
+        "precio_usd": 19500,
+        "estado": "disponible"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-58.5744285, -33.0272963],
+            [-58.5742142, -33.0272963],
+            [-58.5742142, -33.0269369],
+            [-58.5744285, -33.0269369],
+            [-58.5744285, -33.0272963]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "M2-L12",
+        "manzana": "2",
+        "lote": 12,
+        "superficie_m2": 800,
+        "precio_usd": 22500,
+        "estado": "disponible"
+      }
+    }
+  ]
+}

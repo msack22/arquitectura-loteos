@@ -1,0 +1,124 @@
+# Mapa 3D del loteo
+
+La página **Loteos** muestra el loteo de dos maneras:
+
+- **Plano:** un dibujo de los lotes. No usa servicios externos, se puede recorrer con el teclado y aparece siempre.
+- **Mapa 3D:** los lotes coloreados sobre las fotos 3D del terreno real de Google (Photorealistic 3D Tiles), con CesiumJS.
+  Se carga solo cuando la persona toca **Ver mapa 3D**.
+
+Si falta la clave de Google o Google responde con error (clave inválida, cupo agotado), el sitio vuelve al plano y
+avisa que el 3D no está disponible.
+
+## 1. Cuánto cuesta y cómo no pasarse del cupo gratis
+
+Google cobra por cada pedido del *tileset* raíz. Cada vez que alguien abre el mapa 3D es un pedido, y ese pedido abre
+una sesión que cubre la navegación posterior.
+
+- **Gratis:** 1.000 pedidos por mes. Después se paga por cada 1.000 pedidos (precios en la
+  [página de precios de Google Maps Platform](https://developers.google.com/maps/billing-and-pricing/pricing)).
+- El sitio pide el mapa **una sola vez por visita**:
+  - El 3D no se carga hasta que la persona lo pide.
+  - Si la persona vuelve al plano, el mapa 3D queda oculto, no se destruye.
+  - Si sale de la página antes de que termine de cargar, se cancela sin pedir nada a Google.
+- **Tope diario en Google Cloud** (paso 2.5): 30 pedidos por día son unos 930 por mes, dentro del cupo gratis.
+  Cuando se llega al tope, Google rechaza los pedidos y el sitio muestra el plano.
+- **Alerta de presupuesto de USD 1** (paso 2.6): avisa por email, pero **no corta** el servicio. Lo que corta es el tope diario.
+
+## 2. Crear la clave de Google, paso a paso
+
+Hace falta una cuenta de Google del estudio. Google pide una tarjeta para activar la facturación aunque se use solo
+el cupo gratis.
+
+1. **Proyecto.** Entrá a [console.cloud.google.com](https://console.cloud.google.com), arriba elegí
+   **Seleccionar proyecto → Proyecto nuevo**, ponele un nombre (por ejemplo `asociados-sitio`) y crealo.
+2. **Facturación.** Menú **Facturación** → vinculá una cuenta de facturación al proyecto.
+3. **Activar la API.** Menú **APIs y servicios → Biblioteca**, buscá **Map Tiles API** y tocá **Habilitar**.
+4. **Crear y restringir la clave.** Menú **APIs y servicios → Credenciales → Crear credenciales → Clave de API**.
+   Después, en la clave nueva, tocá **Editar clave de API**:
+   - **Restricciones de aplicación:** *Sitios web (referentes HTTP)*. Agregá:
+     - `https://aasociados.com.ar/*`
+     - `https://www.aasociados.com.ar/*`
+     - `http://127.0.0.1:5173/*` (solo para desarrollo; sacalo si la clave es solo de producción)
+   - **Restricciones de API:** *Restringir clave* → marcá solo **Map Tiles API**.
+   - Guardá. Los cambios pueden tardar unos minutos en aplicarse.
+5. **Tope diario.** Menú **APIs y servicios → Map Tiles API → Cuotas y límites del sistema**. Buscá la cuota de pedidos
+   diarios de **Photorealistic 3D Tiles** (*root tileset requests per day*), editala y ponele **30**.
+6. **Alerta de presupuesto.** Menú **Facturación → Presupuestos y alertas → Crear presupuesto**. Elegí el proyecto,
+   monto **USD 1** y alertas al 50 %, 90 % y 100 %.
+7. **Cargar la clave en el sitio.** Copiá `apps/web/public/config.example.js` como `apps/web/public/config.js`
+   (git lo ignora) y pegá la clave en `googleMapsKey`. En el mismo archivo va el número de WhatsApp del estudio.
+
+**Sobre esta clave:**
+- Es visible para cualquiera que abra la página: el navegador la necesita para pedir el mapa.
+- No es un secreto. La protegen las restricciones del paso 4 y el tope del paso 5.
+- Igual, nunca se sube al repositorio.
+- En desarrollo también se puede pasar con `?key=` en la URL. En producción el sitio ignora ese parámetro, porque la
+  clave quedaría en historiales y registros.
+
+**Si la clave se filtra o se usa de más:** en **Credenciales** tocá **Rotar clave** (o borrala y creá otra), y
+reemplazala en `config.js`.
+
+## 3. Pasar el plano del agrimensor (DWG/DXF) a GeoJSON con QGIS
+
+El sitio lee los lotes de `apps/web/public/lotes.geojson`. Para armarlo desde el plano de mensura:
+
+1. **DWG a DXF.** QGIS no abre DWG de todas las versiones. Pedile el plano al agrimensor en **DXF**, o convertilo con
+   el conversor gratuito *ODA File Converter*.
+2. **Abrir en QGIS** (gratis, [qgis.org](https://qgis.org)): **Capa → Añadir capa → Añadir capa vectorial** y elegí el
+   DXF. Si pregunta qué geometrías cargar, elegí las de líneas y polígonos.
+3. **Sistema de coordenadas.** Los planos de Entre Ríos suelen estar en **POSGAR 2007 / Argentina faja 5**
+   (EPSG:5347) o **faja 6** (EPSG:5348). Confirmalo con el agrimensor y asignalo a la capa: clic derecho en la capa →
+   **Establecer SRC de la capa**. Si el plano está en coordenadas locales sin georreferenciar, hay que
+   georreferenciarlo con al menos dos puntos conocidos, como los mojones o las esquinas de la mensura.
+4. **Lotes como polígonos.** Si los lotes vienen como líneas, usá **Vectorial → Herramientas de geometría → Líneas a
+   polígonos**, o **Procesos → Poligonizar**. Quedate solo con los polígonos de lotes; borrá calles, textos y cotas.
+5. **Datos de cada lote.** Abrí la **tabla de atributos** y creá estos campos:
+
+   | Campo | Tipo | Ejemplo |
+   |---|---|---|
+   | `id` | texto | `M1-L05` |
+   | `manzana` | texto | `1` |
+   | `lote` | entero | `5` |
+   | `superficie_m2` | decimal | `800` (o la calculadora de campos con `$area` si la capa está en metros) |
+   | `precio_usd` | decimal | `19500` (`0` muestra "Consultar") |
+   | `estado` | texto | `disponible`, `reservado` o `vendido` |
+
+6. **Exportar.** Clic derecho en la capa → **Exportar → Guardar objetos como**:
+   - formato **GeoJSON**;
+   - SRC **EPSG:4326 - WGS 84**;
+   - en opciones de capa, **COORDINATE_PRECISION = 7**.
+7. **Datos del loteo.** Abrí el archivo y, debajo de `"type": "FeatureCollection",`, agregá:
+
+   ```json
+   "loteo": { "nombre": "Nombre del loteo", "localidad": "Gualeguaychú, Entre Ríos", "altura_referencia_m": 30 },
+   ```
+
+   `altura_referencia_m` es la altura aproximada del terreno sobre el elipsoide. En Gualeguaychú ronda los 30 m y
+   sirve para apuntar la cámara del 3D. Si al volar a un lote la cámara queda muy alta o muy baja, ajustala.
+8. **Validar y publicar.** Guardá el archivo como `apps/web/public/lotes.geojson` y corré `npm run validar-lotes`. El
+   validador marca:
+   - campos faltantes;
+   - estados mal escritos;
+   - polígonos abiertos;
+   - ids repetidos.
+
+Para volver a generar el loteo de ejemplo en otro lugar: `npm run lotes -- --lat -33.03 --lon -58.57`.
+
+## 4. Actualizar la versión de Cesium
+
+La versión está fijada en `apps/web/src/modulos/loteo/mapa3d/cargarCesium.ts`. Para actualizarla:
+
+1. Cambiá `VERSION_CESIUM` y la versión de `cesium` en `apps/web/package.json` (de ahí salen los tipos).
+2. Recalculá los hashes de integridad y reemplazá `SRI_JS` y `SRI_CSS`:
+
+   ```sh
+   V=1.148.1   # la versión nueva
+   for f in Cesium.js Widgets/widgets.css; do
+     printf '%s sha384-' "$f"
+     curl -sL "https://cdn.jsdelivr.net/npm/cesium@$V/Build/Cesium/$f" | openssl dgst -sha384 -binary | openssl base64 -A
+     echo
+   done
+   ```
+
+3. Corré `npm run typecheck`: si Cesium cambió algo de su API, aparece acá.
+4. Probalo en el navegador: carga del 3D, lotes coloreados, hover, clic y la animación inicial.

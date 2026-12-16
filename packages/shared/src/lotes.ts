@@ -20,3 +20,44 @@ export const LoteSchema = z.object({
   estado: EstadoLoteSchema,
 });
 export type Lote = z.infer<typeof LoteSchema>;
+
+/** Anillo de un polígono en [longitud, latitud], cerrado (el último punto repite el primero). */
+const PosicionSchema = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
+const AnilloSchema = z
+  .array(PosicionSchema)
+  .min(4)
+  .refine((a) => a[0]?.[0] === a.at(-1)?.[0] && a[0]?.[1] === a.at(-1)?.[1], "El anillo debe estar cerrado");
+
+export const LoteGeoJSONSchema = z.object({
+  type: z.literal("Feature"),
+  geometry: z.object({ type: z.literal("Polygon"), coordinates: z.array(AnilloSchema).min(1) }),
+  properties: LoteSchema,
+});
+
+/** Datos generales del loteo, como miembro extra del FeatureCollection. */
+export const DatosLoteoSchema = z.object({
+  nombre: z.string().min(1).max(80),
+  localidad: z.string().min(1).max(80),
+  /** Altura aproximada del terreno sobre el elipsoide (m), para ubicar la cámara del mapa 3D. */
+  altura_referencia_m: z.number().min(-100).max(5000).default(30),
+});
+
+export const LoteoGeoJSONSchema = z
+  .object({
+    type: z.literal("FeatureCollection"),
+    loteo: DatosLoteoSchema,
+    features: z.array(LoteGeoJSONSchema).min(1).max(2000),
+  })
+  .refine((c) => new Set(c.features.map((f) => f.properties.id)).size === c.features.length, {
+    message: "Hay lotes con el mismo id",
+  });
+
+export type LoteGeoJSON = z.infer<typeof LoteGeoJSONSchema>;
+export type LoteoGeoJSON = z.infer<typeof LoteoGeoJSONSchema>;
+export type DatosLoteo = z.infer<typeof DatosLoteoSchema>;
+
+export function contarPorEstado(lotes: readonly Pick<Lote, "estado">[]): Record<EstadoLote, number> {
+  const conteo: Record<EstadoLote, number> = { disponible: 0, reservado: 0, vendido: 0 };
+  for (const l of lotes) conteo[l.estado] += 1;
+  return conteo;
+}

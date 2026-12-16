@@ -17,6 +17,11 @@ export default tseslint.config(
     },
   },
   {
+    // Scripts que el navegador carga tal cual (sin pasar por Vite).
+    files: ["apps/web/public/**/*.js"],
+    languageOptions: { globals: globals.browser, sourceType: "script" },
+  },
+  {
     files: ["apps/api/**/*.ts", "packages/**/*.ts", "scripts/**/*.mjs", "*.js"],
     languageOptions: { globals: globals.node },
   },

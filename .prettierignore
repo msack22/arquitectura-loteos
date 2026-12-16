@@ -3,3 +3,4 @@ dist
 apps/web/public/marca
 package-lock.json
 *.md
+*.geojson

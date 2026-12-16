@@ -1,0 +1,53 @@
+.marco {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 24px 24px 96px;
+  background:
+    radial-gradient(circle at 1px 1px, rgb(0 0 0 / 0.08) 1px, transparent 0) 0 0 / 18px 18px,
+    #e9ece4;
+}
+/* Ocupa todo el recuadro; el viewBox mantiene la proporción y centra el plano. */
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lote {
+  stroke: var(--blanco);
+  stroke-width: 2;
+  cursor: pointer;
+  fill-opacity: 0.8;
+  transition: fill-opacity 0.15s;
+}
+.lote:hover,
+.lote:focus-visible {
+  fill-opacity: 1;
+  outline: none;
+}
+.lote:focus-visible {
+  stroke: var(--gris-900);
+  stroke-width: 4;
+}
+.elegido {
+  fill-opacity: 1;
+  stroke: var(--gris-900);
+  stroke-width: 5;
+}
+.disponible {
+  fill: var(--lote-disponible);
+}
+.reservado {
+  fill: var(--lote-reservado);
+}
+.vendido {
+  fill: var(--lote-vendido);
+}
+.numero {
+  fill: var(--gris-900);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
