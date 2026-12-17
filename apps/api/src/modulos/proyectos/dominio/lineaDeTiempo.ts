@@ -71,6 +71,7 @@ const ORDEN_TIPO: Record<EventoLineaDeTiempo["tipo"], number> = {
   hito: 3,
   cobro: 4,
   presupuesto: 5,
+  certificado: 5,
   etapa_prevista: 6,
 };
 

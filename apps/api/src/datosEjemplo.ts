@@ -24,6 +24,13 @@ import type {
   GuardarVersion,
   VerVersion,
 } from "./modulos/presupuestos/aplicacion/casosDeUso.ts";
+import type {
+  CambiarEstadoCertificado,
+  CrearCertificado,
+  GuardarCertificado,
+  RegistrarGasto,
+  VerTablero,
+} from "./modulos/obra/aplicacion/casosDeUso.ts";
 
 /** Datos inventados del repo (apps/api/datos-ejemplo): sirven para desarrollo y para la copia de prueba. */
 export const CARPETA_EJEMPLOS = join(import.meta.dirname, "..", "datos-ejemplo");
@@ -199,4 +206,98 @@ export async function cargarPresupuestoEjemplo(
     desde: 1,
     actualizacion: { tipo: "indice", serie: "ICC", desde: mes(hoy, -2), hasta: mes(hoy, -1) },
   });
+}
+
+/**
+ * La obra del presupuesto de ejemplo: el cliente aprueba la versión 1, se cargan gastos (con un proveedor
+ * inventado) y dos certificados de avance, el primero cobrado. Todo inventado.
+ */
+export async function cargarObraEjemplo(
+  casos: {
+    cambiarEstado: CambiarEstadoVersion;
+    verVersion: VerVersion;
+    guardarContacto: GuardarContacto;
+    tablero: VerTablero;
+    registrarGasto: RegistrarGasto;
+    crearCertificado: CrearCertificado;
+    guardarCertificado: GuardarCertificado;
+    cambiarEstadoCertificado: CambiarEstadoCertificado;
+  },
+  hoy: string,
+) {
+  const presupuestoId = 1;
+  const v1 = await casos.verVersion.ejecutar(SISTEMA, presupuestoId, 1);
+  await casos.cambiarEstado.ejecutar(SISTEMA, presupuestoId, 1, {
+    revision: v1.revision,
+    estado: "aprobado",
+    fecha: sumarDias(hoy, -20),
+    nota: "Aprobado en el estudio (ejemplo).",
+  });
+  const proveedor = await casos.guardarContacto.ejecutar(SISTEMA, null, {
+    tipo: "proveedor",
+    nombre: "Corralón de ejemplo",
+    telefono: null,
+    email: null,
+    cuit: null,
+    notas: "Contacto inventado para los datos de ejemplo.",
+  });
+  const rubro = (nombre: string) => v1.rubros.find((r) => r.nombre === nombre)!;
+  const gastos: [number, string | null, string, number][] = [
+    [-18, "Trabajos preliminares", "Obrador y cerco", 950_000],
+    [-15, "Movimiento de suelos", "Excavación de bases", 380_000],
+    [-12, "Fundaciones", "Hormigón y hierro para bases", 470_000],
+    [-6, "Mampostería", "Ladrillos y cemento", 2_100_000],
+    [-4, null, "Flete de materiales", 180_000],
+  ];
+  for (const [d, nombre, descripcion, monto] of gastos) {
+    await casos.registrarGasto.ejecutar(SISTEMA, presupuestoId, {
+      fecha: sumarDias(hoy, d),
+      rubro_ref: nombre ? rubro(nombre).ref : null,
+      proveedor_id: nombre === "Fundaciones" || nombre === "Mampostería" ? proveedor.id : null,
+      descripcion,
+      moneda: "ARS",
+      monto,
+      comprobante: null,
+    });
+  }
+
+  const certificar = async (fecha: string, avances: [string, number][], cobrado: string | null) => {
+    const c = await casos.crearCertificado.ejecutar(SISTEMA, presupuestoId);
+    const guardado = await casos.guardarCertificado.ejecutar(SISTEMA, c.id, {
+      revision: c.revision,
+      fecha,
+      avances: avances.map(([nombre, acumulado_pct]) => ({ rubro_ref: rubro(nombre).ref, acumulado_pct })),
+      fotos: [],
+      nota: null,
+    });
+    const emitido = await casos.cambiarEstadoCertificado.ejecutar(SISTEMA, c.id, {
+      revision: guardado.revision,
+      estado: "emitido",
+      fecha,
+    });
+    if (cobrado) {
+      await casos.cambiarEstadoCertificado.ejecutar(SISTEMA, c.id, {
+        revision: emitido.revision,
+        estado: "cobrado",
+        fecha: cobrado,
+      });
+    }
+  };
+  await certificar(
+    sumarDias(hoy, -10),
+    [
+      ["Trabajos preliminares", 100],
+      ["Movimiento de suelos", 100],
+      ["Fundaciones", 60],
+    ],
+    sumarDias(hoy, -7),
+  );
+  await certificar(
+    sumarDias(hoy, -2),
+    [
+      ["Fundaciones", 100],
+      ["Mampostería", 30],
+    ],
+    null,
+  );
 }

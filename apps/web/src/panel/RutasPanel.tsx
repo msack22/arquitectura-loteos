@@ -2,6 +2,7 @@ import { ROLES_COMERCIALES } from "@asociados/shared";
 import { Navigate, Route, Routes } from "react-router";
 import { useSesion } from "../datos/sesion";
 import { DisposicionPanel } from "./DisposicionPanel";
+import { Certificado } from "./paginas/Certificado";
 import { Consultas } from "./paginas/Consultas";
 import { Contactos } from "./paginas/Contactos";
 import { EditarProyecto } from "./paginas/EditarProyecto";
@@ -10,6 +11,7 @@ import { Indices } from "./paginas/Indices";
 import { Ingresar } from "./paginas/Ingresar";
 import { Loteo } from "./paginas/Loteo";
 import { Loteos } from "./paginas/Loteos";
+import { Obra } from "./paginas/Obra";
 import { Presupuesto } from "./paginas/Presupuesto";
 import { Propiedades } from "./paginas/Propiedades";
 import { Proyecto } from "./paginas/Proyecto";
@@ -40,6 +42,8 @@ export default function RutasPanel() {
         <Route path="proyectos/:id" element={<Proyecto />} />
         <Route path="proyectos/:id/editar" element={<EditarProyecto />} />
         <Route path="presupuestos/:id" element={<Presupuesto />} />
+        <Route path="presupuestos/:id/obra" element={<Obra />} />
+        <Route path="certificados/:id" element={<Certificado />} />
         <Route path="indices" element={<Indices />} />
         <Route path="contactos" element={<Contactos />} />
         <Route path="*" element={<Inicio />} />

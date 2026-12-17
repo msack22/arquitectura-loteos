@@ -70,6 +70,11 @@ export function PresupuestosDelProyecto({ proyectoId }: { proyectoId: number }) 
                 {aprobada && aprobada !== ultima && (
                   <span className={estilos.suave}>Aprobada: versión {aprobada.numero}</span>
                 )}
+                {aprobada && (
+                  <Link to={`/panel/presupuestos/${p.id}/obra`} className={estilos.enlace}>
+                    Gastos y certificados
+                  </Link>
+                )}
               </li>
             );
           })}

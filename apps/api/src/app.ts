@@ -14,6 +14,7 @@ import { opcionesCookie, registrarAutenticacion } from "./modulos/auth/http/aute
 import { rutasAuth } from "./modulos/auth/http/rutas.ts";
 import { rutasConsultas } from "./modulos/consultas/http/rutas.ts";
 import { rutasContactos } from "./modulos/contactos/http/rutas.ts";
+import { rutasObra } from "./modulos/obra/http/rutas.ts";
 import { rutasLoteos } from "./modulos/loteos/http/rutas.ts";
 import { rutasPropiedades } from "./modulos/propiedades/http/rutas.ts";
 import { rutasIndices } from "./modulos/indices/http/rutas.ts";
@@ -52,11 +53,14 @@ export async function construirApp(config: Config, contenedor: Contenedor) {
   await app.register(rutasPropiedades(contenedor.propiedades));
   await app.register(rutasLoteos(contenedor.loteos));
   await app.register(rutasConsultas(contenedor.consultas));
-  await app.register(rutasArchivos(contenedor.fotos.subir, contenedor.fotos.almacenamiento));
+  await app.register(
+    rutasArchivos(contenedor.fotos.subir, contenedor.fotos.almacenamiento, contenedor.archivosObra),
+  );
   await app.register(rutasContactos(contenedor.contactos));
   await app.register(rutasProyectos(contenedor.proyectos));
   await app.register(rutasPresupuestos(contenedor.presupuestos));
   await app.register(rutasIndices(contenedor.indices));
+  await app.register(rutasObra(contenedor.obra));
 
   app.addHook("onClose", () => contenedor.cerrar());
   return app;

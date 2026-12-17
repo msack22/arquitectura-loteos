@@ -13,6 +13,7 @@ import { PropiedadesEnMemoria } from "../src/modulos/propiedades/infraestructura
 import { HitosEnMemoria, ProyectosEnMemoria } from "../src/modulos/proyectos/infraestructura/memoria.ts";
 import { IndicesEnMemoria } from "../src/modulos/indices/infraestructura/repositorios.ts";
 import { PresupuestosEnMemoria } from "../src/modulos/presupuestos/infraestructura/memoria.ts";
+import { CertificadosEnMemoria, GastosEnMemoria } from "../src/modulos/obra/infraestructura/memoria.ts";
 
 export const HOY = "2026-12-16";
 export const config = cargarConfig({ NODE_ENV: "test", LOG_LEVEL: "silent" });
@@ -48,6 +49,8 @@ export async function crearAppDePrueba() {
     hitos: new HitosEnMemoria(),
     indices: new IndicesEnMemoria(),
     presupuestos: new PresupuestosEnMemoria(),
+    gastos: new GastosEnMemoria(),
+    certificados: new CertificadosEnMemoria(),
   };
   for (const rol of ["admin", "arquitectura", "ventas", "cliente"] as Rol[]) {
     await repositorios.usuarios.crear({
@@ -58,11 +61,13 @@ export async function crearAppDePrueba() {
     });
   }
   const almacenamiento = new AlmacenamientoDePrueba();
+  const almacenamientoObra = new AlmacenamientoDePrueba();
   const contenedor = crearContenedor(config, {
     repositorios,
     reloj: relojFijo(`${HOY}T15:00:00Z`),
     hasher: hasherDePrueba,
     almacenamiento,
+    almacenamientoObra,
   });
   const { cargarDatosEjemplo } = await import("../src/datosEjemplo.ts");
   await cargarDatosEjemplo(repositorios.propiedades, contenedor.loteos.importar);
@@ -84,5 +89,5 @@ export async function crearAppDePrueba() {
     };
   }
 
-  return { app, contenedor, repositorios, almacenamiento, ingresar };
+  return { app, contenedor, repositorios, almacenamiento, almacenamientoObra, ingresar };
 }

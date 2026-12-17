@@ -30,6 +30,10 @@ import { PresupuestosEnMemoria } from "../src/modulos/presupuestos/infraestructu
 import { PresupuestosPostgres } from "../src/modulos/presupuestos/infraestructura/postgres.ts";
 import type { VersionGuardada } from "../src/modulos/presupuestos/dominio/presupuesto.ts";
 import { HitosPostgres, ProyectosPostgres } from "../src/modulos/proyectos/infraestructura/postgres.ts";
+import type { CertificadoGuardado } from "../src/modulos/obra/dominio/certificado.ts";
+import type { GastoGuardado } from "../src/modulos/obra/dominio/gasto.ts";
+import { CertificadosEnMemoria, GastosEnMemoria } from "../src/modulos/obra/infraestructura/memoria.ts";
+import { CertificadosPostgres, GastosPostgres } from "../src/modulos/obra/infraestructura/postgres.ts";
 
 const URL_PRUEBA = process.env.TEST_DATABASE_URL;
 
@@ -392,6 +396,144 @@ function contrato(nombre: string, crear: () => Promise<Repositorios>) {
       expect(lista[0]!.versiones).toEqual([enviada, v2]);
       expect(await r.presupuestos.listarDeProyecto(99999)).toEqual([]);
     });
+    /** Un proyecto con un presupuesto de una versión y un proveedor, para gastos y certificados. */
+    async function presupuestoConProveedor() {
+      const cliente = await r.contactos.crear({
+        tipo: "cliente",
+        nombre: "Cliente",
+        telefono: null,
+        email: null,
+        cuit: null,
+        notas: null,
+      });
+      const proveedor = await r.contactos.crear({
+        tipo: "proveedor",
+        nombre: "Corralón",
+        telefono: null,
+        email: null,
+        cuit: null,
+        notas: null,
+      });
+      const proyectoId = await r.proyectos.crear(
+        {
+          nombre: "Casa",
+          cliente_id: cliente.id,
+          ubicacion: { tipo: "direccion", direccion: "Calle Falsa 123", localidad: "Gualeguaychú" },
+          tipo_obra: "vivienda",
+          superficie_m2: null,
+          estado: "activo",
+          honorario_total: null,
+          notas: null,
+        },
+        etapasIniciales(),
+        "2026-12-01T12:00:00.000Z",
+      );
+      const id = await r.presupuestos.crear({
+        proyecto_id: proyectoId,
+        titulo: "Obra",
+        creado_el: "2026-12-01T12:00:00.000Z",
+        versiones: [
+          {
+            numero: 1,
+            revision: 3,
+            estado: "aprobado",
+            moneda: "ARS",
+            fecha: "2026-12-01",
+            tipo_cambio: null,
+            gastos_generales_pct: 0,
+            iva_pct: 0,
+            notas: null,
+            rubros: [{ ref: "r1", nombre: "Mampostería", items: [] }],
+            origen: null,
+            creada_por: "Persona",
+            creada_el: "2026-12-01T12:00:00.000Z",
+            enviada_el: "2026-12-02",
+            respondida_el: "2026-12-03",
+            estado_nota: null,
+            estado_por: "Persona",
+          },
+        ],
+      });
+      return { presupuestoId: id, proveedorId: proveedor.id };
+    }
+
+    it("gastos: agrega, lista y anula una sola vez", async () => {
+      const { presupuestoId, proveedorId } = await presupuestoConProveedor();
+      const gasto: Omit<GastoGuardado, "id"> = {
+        presupuesto_id: presupuestoId,
+        fecha: "2026-12-05",
+        rubro_ref: "r1",
+        rubro_nombre: "Mampostería",
+        proveedor_id: proveedorId,
+        descripcion: "Ladrillos",
+        moneda: "USD",
+        monto: 1250.75,
+        tipo_cambio: { fecha: "2026-12-04", ars_por_usd: 1000.5 },
+        comprobante: "0b4e7d62-5f0c-4a39-9a43-2f1d0c9e8b11.pdf",
+        cargado_por: "Persona",
+        cargado_el: "2026-12-05T12:00:00.000Z",
+        anulado: null,
+      };
+      const id = await r.gastos.agregar(gasto);
+      const otro = await r.gastos.agregar({
+        ...gasto,
+        rubro_ref: null,
+        rubro_nombre: null,
+        proveedor_id: null,
+        moneda: "ARS",
+        tipo_cambio: null,
+        comprobante: null,
+      });
+      expect(await r.gastos.obtener(id)).toEqual({ ...gasto, id });
+      expect(await r.gastos.obtener(99999)).toBeNull();
+
+      const anulado = { por: "Persona", el: "2026-12-06T12:00:00.000Z", motivo: "Cargado dos veces" };
+      expect(await r.gastos.anular(otro, anulado)).toBe(true);
+      expect(await r.gastos.anular(otro, anulado)).toBe(false);
+      expect(await r.gastos.anular(99999, anulado)).toBe(false);
+      const lista = await r.gastos.listar(presupuestoId);
+      expect(lista.map((g) => g.id)).toEqual([id, otro]);
+      expect(lista[1]!.anulado).toEqual(anulado);
+      expect(await r.gastos.listar(99999)).toEqual([]);
+    });
+
+    it("certificados: un solo borrador, número único, guardar y borrar con revisión", async () => {
+      const { presupuestoId } = await presupuestoConProveedor();
+      const borrador: Omit<CertificadoGuardado, "id"> = {
+        presupuesto_id: presupuestoId,
+        numero: 1,
+        version_numero: 1,
+        revision: 1,
+        estado: "borrador",
+        fecha: "2026-12-10",
+        avances: [{ rubro_ref: "r1", acumulado_pct: 25.5 }],
+        fotos: ["0b4e7d62-5f0c-4a39-9a43-2f1d0c9e8b11.jpg"],
+        nota: null,
+        creado_por: "Persona",
+        creado_el: "2026-12-10T12:00:00.000Z",
+        emitido_el: null,
+        cobrado_el: null,
+        estado_por: null,
+      };
+      const id = (await r.certificados.crear(borrador))!;
+      expect(id).toBeGreaterThan(0);
+      expect(await r.certificados.obtener(id)).toEqual({ ...borrador, id });
+      // Otro borrador, o el mismo número: no.
+      expect(await r.certificados.crear({ ...borrador, numero: 2 })).toBeNull();
+
+      const emitido = { ...borrador, id, revision: 2, estado: "emitido" as const, emitido_el: "2026-12-11" };
+      expect(await r.certificados.guardar(1, emitido)).toBe(true);
+      expect(await r.certificados.guardar(1, emitido)).toBe(false); // revisión vieja
+      expect(await r.certificados.crear({ ...borrador, numero: 1 })).toBeNull();
+
+      const segundo = (await r.certificados.crear({ ...borrador, numero: 2 }))!;
+      expect(segundo).not.toBeNull();
+      expect((await r.certificados.listar(presupuestoId)).map((c) => c.numero)).toEqual([1, 2]);
+      expect(await r.certificados.borrar(segundo, 5)).toBe(false);
+      expect(await r.certificados.borrar(segundo, 1)).toBe(true);
+      expect(await r.certificados.obtener(segundo)).toBeNull();
+      expect(await r.certificados.listar(99999)).toEqual([]);
+    });
   });
 }
 
@@ -406,6 +548,8 @@ contrato("memoria", async () => ({
   hitos: new HitosEnMemoria(),
   indices: new IndicesEnMemoria(),
   presupuestos: new PresupuestosEnMemoria(),
+  gastos: new GastosEnMemoria(),
+  certificados: new CertificadosEnMemoria(),
 }));
 
 describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
@@ -420,7 +564,7 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
     await pool.query(
       `TRUNCATE usuarios, sesiones, propiedades, loteos, lotes, historial_lotes, consultas, contactos, proyectos,
        etapas_proyecto, cobros_honorarios, hitos_proyecto, indices, tipos_cambio, presupuestos,
-       presupuesto_versiones RESTART IDENTITY CASCADE`,
+       presupuesto_versiones, gastos, certificados RESTART IDENTITY CASCADE`,
     );
     return {
       usuarios: new UsuariosPostgres(pool),
@@ -433,6 +577,8 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
       hitos: new HitosPostgres(pool),
       indices: new IndicesPostgres(pool),
       presupuestos: new PresupuestosPostgres(pool),
+      gastos: new GastosPostgres(pool),
+      certificados: new CertificadosPostgres(pool),
     };
   });
 

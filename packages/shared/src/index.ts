@@ -6,3 +6,4 @@ export * from "./salud.ts";
 export * from "./whatsapp.ts";
 export * from "./proyectos.ts";
 export * from "./presupuestos.ts";
+export * from "./obra.ts";

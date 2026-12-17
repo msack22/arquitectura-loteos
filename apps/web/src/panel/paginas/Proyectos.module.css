@@ -266,6 +266,10 @@
   border-color: var(--texto-reservado);
   background: var(--texto-reservado);
 }
+.linea li[data-tipo="certificado"]::before {
+  border-color: var(--texto-disponible);
+  background: var(--superficie);
+}
 .listaSimple {
   display: flex;
   flex-direction: column;
@@ -419,5 +423,140 @@
   .barraGuardar {
     position: static;
     box-shadow: none;
+  }
+}
+
+/* Obra: certificados, tablero y gastos */
+.chip[data-estado="emitido"] {
+  color: var(--texto-reservado);
+}
+.chip[data-estado="cobrado"] {
+  color: var(--texto-disponible);
+}
+[data-tema="oscuro"] .chip[data-estado="emitido"] {
+  color: #f6d66b;
+}
+[data-tema="oscuro"] .chip[data-estado="cobrado"] {
+  color: #7fe0aa;
+}
+.resumenObra {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+}
+.resumenObra > div {
+  padding: 14px 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  background: var(--superficie);
+}
+.resumenObra dt {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+.resumenObra dd {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.resumenObra dd span {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+/* Dos barras por rubro: cuánto se gastó de lo presupuestado y cuánto se certificó. */
+.barras {
+  display: grid;
+  gap: 3px;
+  min-width: 120px;
+}
+.barra {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--fondo);
+  overflow: hidden;
+}
+.barra > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--gris-300);
+}
+.barra[data-tipo="gasto"] > span {
+  background: var(--texto-reservado);
+}
+.barra[data-tipo="gasto"][data-excede="true"] > span {
+  background: var(--texto-vendido);
+}
+.barra[data-tipo="avance"] > span {
+  background: var(--texto-disponible);
+}
+.referencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12px;
+  color: var(--texto-suave);
+  margin: 8px 0 0;
+}
+.referencias span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  background: var(--texto-reservado);
+}
+.referencias span[data-tipo="avance"]::before {
+  background: var(--texto-disponible);
+}
+.anulado > td {
+  color: var(--texto-suave);
+}
+.anulado > td:not(:last-child) {
+  text-decoration: line-through;
+}
+.fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fotos li {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.fotos img {
+  width: 120px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--borde);
+}
+.inputPct {
+  width: 84px;
+  text-align: right;
+}
+.respaldo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.respaldo h2 {
+  margin-bottom: 0;
+}
+@media (max-width: 640px) {
+  /* En el teléfono la tabla de avance entra sin desplazar: el precio del rubro está en el PDF y en la versión ancha. */
+  .ocultarAngosto {
+    display: none;
   }
 }

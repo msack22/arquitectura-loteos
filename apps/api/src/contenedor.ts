@@ -1,7 +1,14 @@
 import type { Config } from "./config.ts";
 import { crearPool } from "./compartido/postgres.ts";
 import { fechaEnArgentina, relojDelSistema, type Reloj } from "./compartido/reloj.ts";
-import { cargarDatosEjemplo, cargarPresupuestoEjemplo, cargarProyectoEjemplo } from "./datosEjemplo.ts";
+import {
+  cargarDatosEjemplo,
+  cargarObraEjemplo,
+  cargarPresupuestoEjemplo,
+  cargarProyectoEjemplo,
+} from "./datosEjemplo.ts";
+import { join } from "node:path";
+import { LeerArchivoDeObra, SubirArchivoDeObra } from "./modulos/archivos/aplicacion/archivosDeObra.ts";
 import { SubirFoto, type Almacenamiento } from "./modulos/archivos/aplicacion/subirFoto.ts";
 import { AlmacenamientoEnDisco } from "./modulos/archivos/infraestructura/disco.ts";
 import type {
@@ -88,6 +95,29 @@ import type {
 import { PresupuestosEnMemoria } from "./modulos/presupuestos/infraestructura/memoria.ts";
 import { PdfkitPresupuestos } from "./modulos/presupuestos/infraestructura/pdfkit.ts";
 import { PresupuestosPostgres } from "./modulos/presupuestos/infraestructura/postgres.ts";
+import {
+  AnularGasto,
+  BorrarCertificado,
+  CambiarEstadoCertificado,
+  CrearCertificado,
+  EmitirPdfCertificado,
+  GuardarCertificado,
+  RegistrarGasto,
+  VerCertificado,
+  VerTablero,
+} from "./modulos/obra/aplicacion/casosDeUso.ts";
+import { FuenteCertificados } from "./modulos/obra/aplicacion/fuente.ts";
+import type {
+  ConsultaPresupuestos,
+  GeneradorPdfCertificado,
+  RepositorioCertificados,
+  RepositorioGastos,
+} from "./modulos/obra/aplicacion/puertos.ts";
+import type { PresupuestoReferencia } from "./modulos/obra/dominio/referencia.ts";
+import { CertificadosEnMemoria, GastosEnMemoria } from "./modulos/obra/infraestructura/memoria.ts";
+import { PdfkitCertificados } from "./modulos/obra/infraestructura/pdfkit.ts";
+import { CertificadosPostgres, GastosPostgres } from "./modulos/obra/infraestructura/postgres.ts";
+import { calcular, type PresupuestoGuardado } from "./modulos/presupuestos/dominio/presupuesto.ts";
 import { ConsultarSalud } from "./modulos/salud/aplicacion/consultarSalud.ts";
 import type { VerificadorBase } from "./modulos/salud/aplicacion/puertos.ts";
 import { VerificadorPostgres, VerificadorSinBase } from "./modulos/salud/infraestructura/verificadores.ts";
@@ -107,6 +137,8 @@ export interface Repositorios {
   hitos: RepositorioHitos;
   indices: RepositorioIndices;
   presupuestos: RepositorioPresupuestos;
+  gastos: RepositorioGastos;
+  certificados: RepositorioCertificados;
 }
 
 export interface Sustituciones {
@@ -116,7 +148,10 @@ export interface Sustituciones {
   hasher?: Hasher;
   limitador?: LimitadorIntentos;
   almacenamiento?: Almacenamiento;
+  /** Comprobantes y fotos de obra: privados, en otro lugar que las fotos públicas. */
+  almacenamientoObra?: Almacenamiento;
   pdf?: GeneradorPdf;
+  pdfCertificado?: GeneradorPdfCertificado;
 }
 
 export function crearContenedor(config: Config, s: Sustituciones = {}) {
@@ -135,6 +170,8 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           hitos: new HitosPostgres(pool),
           indices: new IndicesPostgres(pool),
           presupuestos: new PresupuestosPostgres(pool),
+          gastos: new GastosPostgres(pool),
+          certificados: new CertificadosPostgres(pool),
         }
       : {
           usuarios: new UsuariosEnMemoria(),
@@ -147,10 +184,15 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           hitos: new HitosEnMemoria(),
           indices: new IndicesEnMemoria(),
           presupuestos: new PresupuestosEnMemoria(),
+          gastos: new GastosEnMemoria(),
+          certificados: new CertificadosEnMemoria(),
         });
   const reloj = s.reloj ?? relojDelSistema;
   const hasher = s.hasher ?? new HasherArgon2();
   const almacenamiento = s.almacenamiento ?? new AlmacenamientoEnDisco(config.CARPETA_ARCHIVOS);
+  // Subcarpeta propia: la ruta pública de fotos solo acepta nombres sin barras, así que no llega acá.
+  const almacenamientoObra =
+    s.almacenamientoObra ?? new AlmacenamientoEnDisco(join(config.CARPETA_ARCHIVOS, "obra"));
   const verificadorBase =
     s.verificadorBase ??
     (config.DATABASE_URL ? new VerificadorPostgres(config.DATABASE_URL) : new VerificadorSinBase());
@@ -163,25 +205,6 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
   };
   const { proyectos: rp, hitos, contactos } = repos;
   // Fuentes de la línea de tiempo: los módulos de trámites (Sprint 7) y obra (Sprint 8) suman la suya acá.
-  const fuentesLineaDeTiempo = [
-    fuenteDelProyecto,
-    new FuenteHitos(hitos),
-    new FuentePresupuestos(repos.presupuestos),
-  ];
-  const casosContactos = { listar: new ListarContactos(contactos), guardar: new GuardarContacto(contactos) };
-  const proyectos = {
-    listar: new ListarProyectos(rp, contactos),
-    obtener: new ObtenerProyecto(rp, hitos, contactos, reloj),
-    crear: new CrearProyecto(rp, hitos, contactos, lotes, reloj),
-    editar: new EditarProyecto(rp, hitos, contactos, lotes, reloj),
-    cambiarEtapa: new CambiarEtapa(rp, hitos, contactos, reloj),
-    registrarCobro: new RegistrarCobro(rp, hitos, contactos, reloj),
-    anularCobro: new AnularCobro(rp, hitos, contactos, reloj),
-    agregarHito: new AgregarHito(rp, hitos, contactos, reloj),
-    borrarHito: new BorrarHito(rp, hitos, contactos, reloj),
-    lineaDeTiempo: new VerLineaDeTiempo(rp, fuentesLineaDeTiempo, reloj),
-  };
-
   // Adaptador hacia proyectos, contactos y loteos: lo que el presupuesto muestra del proyecto (y el PDF).
   const datosProyecto: ConsultaProyectos = {
     datos: async (id) => {
@@ -200,6 +223,61 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
       return { id, nombre: p.nombre, cliente: cliente?.nombre ?? "—", ubicacion };
     },
   };
+  // Adaptador hacia presupuestos: cada versión con el total de sus rubros, para medir la obra contra ella.
+  const aReferencia = async (p: PresupuestoGuardado): Promise<PresupuestoReferencia | null> => {
+    const proyecto = await datosProyecto.datos(p.proyecto_id);
+    if (!proyecto) return null;
+    return {
+      id: p.id,
+      titulo: p.titulo,
+      proyecto,
+      versiones: p.versiones.map((v) => {
+        const { rubros, totales } = calcular(v);
+        return {
+          numero: v.numero,
+          estado: v.estado,
+          moneda: v.moneda,
+          fecha: v.fecha,
+          iva_pct: v.iva_pct,
+          rubros: rubros.map((r) => ({ ref: r.ref, nombre: r.nombre, total: r.total })),
+          costo_directo: totales.costo_directo,
+          total: totales.total,
+        };
+      }),
+    };
+  };
+  const consultaPresupuestos: ConsultaPresupuestos = {
+    obtener: async (id) => {
+      const p = await repos.presupuestos.obtener(id);
+      return p ? aReferencia(p) : null;
+    },
+    delProyecto: async (proyectoId) => {
+      const lista = await Promise.all(
+        (await repos.presupuestos.listarDeProyecto(proyectoId)).map(aReferencia),
+      );
+      return lista.filter((p): p is PresupuestoReferencia => p !== null);
+    },
+  };
+  const fuentesLineaDeTiempo = [
+    fuenteDelProyecto,
+    new FuenteHitos(hitos),
+    new FuentePresupuestos(repos.presupuestos),
+    new FuenteCertificados(consultaPresupuestos, repos.certificados),
+  ];
+  const casosContactos = { listar: new ListarContactos(contactos), guardar: new GuardarContacto(contactos) };
+  const proyectos = {
+    listar: new ListarProyectos(rp, contactos),
+    obtener: new ObtenerProyecto(rp, hitos, contactos, reloj),
+    crear: new CrearProyecto(rp, hitos, contactos, lotes, reloj),
+    editar: new EditarProyecto(rp, hitos, contactos, lotes, reloj),
+    cambiarEtapa: new CambiarEtapa(rp, hitos, contactos, reloj),
+    registrarCobro: new RegistrarCobro(rp, hitos, contactos, reloj),
+    anularCobro: new AnularCobro(rp, hitos, contactos, reloj),
+    agregarHito: new AgregarHito(rp, hitos, contactos, reloj),
+    borrarHito: new BorrarHito(rp, hitos, contactos, reloj),
+    lineaDeTiempo: new VerLineaDeTiempo(rp, fuentesLineaDeTiempo, reloj),
+  };
+
   const { presupuestos: rps, indices: ri } = repos;
   const presupuestos = {
     listar: new ListarPresupuestos(rps, datosProyecto),
@@ -211,6 +289,29 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     cambiarEstado: new CambiarEstadoVersion(rps, datosProyecto, reloj),
     comparar: new CompararVersiones(rps, datosProyecto),
     pdf: new EmitirPdf(rps, datosProyecto, s.pdf ?? new PdfkitPresupuestos()),
+  };
+  const dependenciasObra = {
+    gastos: repos.gastos,
+    certificados: repos.certificados,
+    presupuestos: consultaPresupuestos,
+    contactos,
+    tiposDeCambio: ri,
+    reloj,
+  };
+  const obra = {
+    tablero: new VerTablero(dependenciasObra),
+    registrarGasto: new RegistrarGasto(dependenciasObra),
+    anularGasto: new AnularGasto(dependenciasObra),
+    crearCertificado: new CrearCertificado(dependenciasObra),
+    verCertificado: new VerCertificado(dependenciasObra),
+    guardarCertificado: new GuardarCertificado(dependenciasObra),
+    cambiarEstadoCertificado: new CambiarEstadoCertificado(dependenciasObra),
+    borrarCertificado: new BorrarCertificado(dependenciasObra),
+    pdfCertificado: new EmitirPdfCertificado(
+      dependenciasObra,
+      almacenamientoObra,
+      s.pdfCertificado ?? new PdfkitCertificados(),
+    ),
   };
   const indices = {
     ver: new VerIndices(ri),
@@ -250,10 +351,15 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
       listar: new ListarConsultas(repos.consultas),
     },
     fotos: { subir: new SubirFoto(almacenamiento), almacenamiento },
+    archivosObra: {
+      subir: new SubirArchivoDeObra(almacenamientoObra),
+      leer: new LeerArchivoDeObra(almacenamientoObra),
+    },
     contactos: casosContactos,
     proyectos,
     presupuestos,
     indices,
+    obra,
 
     /** Sin base: carga los ejemplos y el usuario de desarrollo (si está en .env). */
     async preparar() {
@@ -261,6 +367,10 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
       await cargarDatosEjemplo(repos.propiedades, importarPlano);
       await cargarProyectoEjemplo(proyectos, casosContactos.guardar, fechaEnArgentina(reloj.ahora()));
       await cargarPresupuestoEjemplo(ri, presupuestos, fechaEnArgentina(reloj.ahora()));
+      await cargarObraEjemplo(
+        { ...presupuestos, ...obra, guardarContacto: casosContactos.guardar },
+        fechaEnArgentina(reloj.ahora()),
+      );
       if (config.USUARIO_DESARROLLO_EMAIL && config.USUARIO_DESARROLLO_CONTRASENA) {
         await repos.usuarios.crear({
           email: config.USUARIO_DESARROLLO_EMAIL.toLowerCase(),

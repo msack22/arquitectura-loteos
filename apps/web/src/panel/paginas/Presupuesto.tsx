@@ -91,6 +91,11 @@ export function Presupuesto() {
           <BotonLink to={`/panel/proyectos/${p.proyecto.id}`} variante="secundario">
             Volver al proyecto
           </BotonLink>
+          {p.versiones.some((x) => x.estado === "aprobado") && (
+            <BotonLink to={`/panel/presupuestos/${p.id}/obra`} variante="secundario">
+              Gastos y certificados
+            </BotonLink>
+          )}
           {numeroVersion && (
             <BotonEnlace href={urlPdf(p.id, numeroVersion)} download>
               Descargar PDF

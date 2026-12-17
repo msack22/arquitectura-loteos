@@ -1,19 +1,21 @@
-import { ETIQUETA_UNIDAD, textoDinero, type Moneda } from "@asociados/shared";
-import PDFDocument from "pdfkit";
+import { ETIQUETA_UNIDAD, textoDinero } from "@asociados/shared";
+import {
+  ANCHO,
+  dato as datoEn,
+  dinero,
+  documentoConMarca,
+  fecha,
+  GRIS_FONDO,
+  GRIS_LINEA,
+  GRIS_SUAVE,
+  GRIS_TEXTO,
+  importe,
+  numero,
+  PIE,
+  pieDePagina,
+  ROJO,
+} from "../../../compartido/pdfMarca.ts";
 import type { DocumentoPresupuesto, GeneradorPdf } from "../aplicacion/puertos.ts";
-
-// Colores de la marca del estudio (los mismos del sitio: apps/web/src/estilos/tokens.css).
-const ROJO = "#b30d09";
-const GRIS_TEXTO = "#3b3b3a";
-const GRIS_SUAVE = "#6f6f6e";
-const GRIS_FONDO = "#f3f4f4";
-const GRIS_LINEA = "#dadbdc";
-
-const numero = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
-const importe = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fecha = (iso: string) => iso.split("-").reverse().join("/");
-const dinero = (monto: number, moneda: Moneda) =>
-  `${moneda === "USD" ? "US$" : "$"} ${importe.format(monto)}`;
 
 /** Columnas de la tabla: x y ancho, en puntos (A4 con márgenes de 50). */
 const COL = {
@@ -24,37 +26,18 @@ const COL = {
   unitario: { x: 385, w: 75 },
   subtotal: { x: 460, w: 85 },
 };
-const ANCHO = 495;
-const PIE = 780;
 
 /** Adapter: arma el PDF con pdfkit (fuentes estándar, sin archivos externos). */
 export class PdfkitPresupuestos implements GeneradorPdf {
   async presupuesto({ proyecto, titulo, version: v }: DocumentoPresupuesto): Promise<Buffer> {
-    const doc = new PDFDocument({
-      size: "A4",
-      margins: { top: 50, bottom: 40, left: 50, right: 50 },
-      bufferPages: true,
-      info: { Title: `${titulo} — versión ${v.numero}`, Author: "Asociados", Creator: "Asociados" },
-    });
-    const partes: Buffer[] = [];
-    doc.on("data", (b: Buffer) => partes.push(b));
-    const listo = new Promise<Buffer>((resolve) => doc.on("end", () => resolve(Buffer.concat(partes))));
-
-    // Encabezado con la marca
-    doc.rect(0, 0, doc.page.width, 70).fill(ROJO);
-    doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(22).text("ASOCIADOS", 50, 22);
-    doc.font("Helvetica").fontSize(9).text("Arquitectura e ingeniería · Gualeguaychú, Entre Ríos", 50, 48);
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(10)
-      .text(`PRESUPUESTO · VERSIÓN ${v.numero}`, 300, 30, { width: 245, align: "right" });
+    const { doc, listo } = documentoConMarca(
+      `${titulo} — versión ${v.numero}`,
+      `PRESUPUESTO · VERSIÓN ${v.numero}`,
+    );
 
     doc.fillColor(GRIS_TEXTO).font("Helvetica-Bold").fontSize(16).text(titulo, 50, 92, { width: ANCHO });
     doc.moveDown(0.4);
-    const dato = (etiqueta: string, valor: string) => {
-      doc.font("Helvetica-Bold").fontSize(9).fillColor(GRIS_SUAVE).text(`${etiqueta}: `, { continued: true });
-      doc.font("Helvetica").fillColor(GRIS_TEXTO).text(valor);
-    };
+    const dato = (etiqueta: string, valor: string) => datoEn(doc, etiqueta, valor);
     dato("Proyecto", proyecto.nombre);
     dato("Cliente", proyecto.cliente);
     dato("Ubicación", proyecto.ubicacion);
@@ -175,21 +158,7 @@ export class PdfkitPresupuestos implements GeneradorPdf {
         { width: ANCHO },
       );
 
-    // Pie con número de página en todas las hojas
-    const paginas = doc.bufferedPageRange();
-    for (let i = 0; i < paginas.count; i++) {
-      doc.switchToPage(paginas.start + i);
-      doc
-        .font("Helvetica")
-        .fontSize(7.5)
-        .fillColor(GRIS_SUAVE)
-        .text(`${titulo} · versión ${v.numero}`, 50, PIE, { width: 300, lineBreak: false, ellipsis: true })
-        .text(`Página ${i + 1} de ${paginas.count}`, 395, PIE, {
-          width: 150,
-          align: "right",
-          lineBreak: false,
-        });
-    }
+    pieDePagina(doc, `${titulo} · versión ${v.numero}`);
     doc.end();
     return listo;
   }

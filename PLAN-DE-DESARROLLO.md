@@ -216,6 +216,13 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
 - Tablero presupuestado contra real con desvío por rubro.
 - Certificados de avance (% por rubro) con fotos de respaldo; cobro del certificado.
 - **Listo cuando:** el tablero muestra el desvío por rubro y el saldo a cobrar.
+- **Hecho:** módulo `obra` (migración `004_obra.sql`) sobre la versión **aprobada** del presupuesto. Gastos con fecha,
+  rubro (referencia estable de la versión), proveedor de Contactos, moneda y comprobante (foto o PDF privado); si la
+  moneda no es la del presupuesto se guarda el tipo de cambio del día. Los gastos no se borran: se anulan con motivo.
+  Tablero por rubro: presupuestado (costo directo + IVA) contra gastado, desvío, porcentaje consumido y avance
+  certificado. Certificados de avance por rubro (porcentaje acumulado; se cobra lo que avanzó desde el anterior) con
+  fotos y observaciones; estados borrador → emitido → cobrado, PDF con la marca del estudio, y emitidos y cobrados en
+  la línea de tiempo del proyecto (otra fuente).
 
 ### Sprint 7 — Trámites y planos en PDF
 - Plantillas de trámites por municipio (Gualeguaychú primero) con estado, ente, fechas, tasas y documento adjunto.
