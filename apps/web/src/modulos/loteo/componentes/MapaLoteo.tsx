@@ -1,6 +1,7 @@
-import { contarPorEstado } from "@asociados/shared";
+import { contarPorEstado, type LoteMencionado } from "@asociados/shared";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ErrorApi } from "../../../datos/api";
+import { EVENTO_LOTES_ASISTENTE } from "../../../datos/asistente";
 import { useConfiguracion } from "../../../datos/configuracion";
 import { registrarConsulta } from "../../../datos/registroConsultas";
 import { useLoteo } from "../useLoteo";
@@ -33,6 +34,7 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
   const datos = consulta.data;
   const lotes = useMemo(() => datos?.features.map((f) => f.properties) ?? [], [datos]);
   const conteo = useMemo(() => contarPorEstado(lotes), [lotes]);
+  const lotesIds = useMemo(() => new Set(lotes.map((l) => l.id)), [lotes]);
   const loteElegido = lotes.find((l) => l.id === elegido);
 
   /** Elegir otro lote (o ninguno) sale de "Ver desde el lote". */
@@ -54,6 +56,17 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
       document.removeEventListener("keydown", alTeclado);
       document.removeEventListener("fullscreenchange", alCambiarPantalla);
     };
+  }, []);
+
+  // El asistente nombró lotes de este loteo: elegir el primero (sin abrir el 3D ni cambiar de vista).
+  const alLotesDelAsistente = useEffectEvent((lotes: LoteMencionado[]) => {
+    const primero = lotes.find((l) => l.propiedad_id === propiedadId && lotesIds.has(l.lote_id));
+    if (primero) setElegido(primero.lote_id);
+  });
+  useEffect(() => {
+    const alEvento = (e: Event) => alLotesDelAsistente((e as CustomEvent<LoteMencionado[]>).detail ?? []);
+    window.addEventListener(EVENTO_LOTES_ASISTENTE, alEvento);
+    return () => window.removeEventListener(EVENTO_LOTES_ASISTENTE, alEvento);
   }, []);
 
   if (consulta.isPending) return <p role="status">Cargando el plano del loteo…</p>;

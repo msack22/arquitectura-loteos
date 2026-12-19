@@ -29,8 +29,32 @@ const EsquemaConfig = z
     /** Solo en desarrollo sin base: usuario del panel que se crea al arrancar. */
     USUARIO_DESARROLLO_EMAIL: opcional.pipe(z.email().optional()),
     USUARIO_DESARROLLO_CONTRASENA: opcional.pipe(z.string().min(12).optional()),
+    /** Asistente de búsqueda (Sprint 10). Sin clave, el chat deriva directo a WhatsApp. La clave nunca va al navegador. */
+    NVIDIA_API_KEY: opcional.pipe(
+      z
+        .string()
+        .regex(/^nvapi-[\w-]{20,}$/, "no parece una clave de NVIDIA")
+        .optional(),
+    ),
+    /** API compatible con OpenAI (NVIDIA NIM por defecto). */
+    LLM_BASE_URL: z.url().default("https://integrate.api.nvidia.com/v1"),
+    /** Modelos en orden de preferencia, separados por coma: si uno falla se prueba el siguiente. */
+    LLM_MODELOS: z
+      .string()
+      .default("")
+      .transform((v) =>
+        v
+          .split(",")
+          .map((m) => m.trim())
+          .filter(Boolean),
+      ),
+    /** Mensajes al modelo por día; después el chat ofrece WhatsApp. */
+    ASISTENTE_TOPE_DIARIO: z.coerce.number().int().min(0).max(100_000).default(1000),
   })
   .superRefine((c, ctx) => {
+    if (c.NVIDIA_API_KEY && c.LLM_MODELOS.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["LLM_MODELOS"], message: "falta al menos un modelo" });
+    }
     if (c.NODE_ENV !== "production") return;
     if (!c.DATABASE_URL)
       ctx.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "obligatoria en producción" });

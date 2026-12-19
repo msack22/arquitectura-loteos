@@ -1,0 +1,268 @@
+/* Asistente de búsqueda: botón flotante abajo a la derecha y panel de chat encima. */
+.asistente {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.abrir {
+  min-height: 45px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  background: var(--primario);
+  color: var(--blanco);
+  font: inherit;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.18);
+  cursor: pointer;
+}
+.abrir:hover {
+  background: var(--primario-hover);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 48px));
+  height: min(600px, calc(100vh - 120px));
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  background: var(--blanco);
+  color: var(--texto);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.2);
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--marca);
+  color: var(--blanco);
+}
+.titulo {
+  margin: 0;
+  font-size: 1rem;
+}
+.cerrar {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  color: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.cerrar:hover {
+  background: rgb(255 255 255 / 0.15);
+}
+
+.cuerpo {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--fondo);
+}
+.inicio p {
+  margin: 0 0 12px;
+}
+.sugerencias {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sugerencia {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  background: var(--blanco);
+  color: var(--primario);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sugerencia:hover {
+  border-color: var(--primario);
+}
+
+.mensajes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.persona,
+.respuesta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.persona {
+  align-items: flex-end;
+}
+.respuesta {
+  align-items: flex-start;
+}
+.burbuja {
+  max-width: 85%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radio-m);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.persona .burbuja {
+  background: var(--primario);
+  color: var(--blanco);
+}
+.respuesta .burbuja {
+  border: 1px solid var(--borde);
+  background: var(--blanco);
+}
+.escribiendo {
+  color: var(--texto-suave);
+  font-style: italic;
+}
+.respuesta .error {
+  border-color: var(--texto-vendido);
+}
+
+.tarjetas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tarjeta {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  background: var(--blanco);
+}
+.foto {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radio-s);
+  background: var(--hueso);
+  object-fit: cover;
+}
+.nombre {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.dato {
+  margin: 2px 0;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+.precio {
+  margin: 0 0 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.ficha {
+  color: var(--primario);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.whatsapp {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radio-pildora);
+  background: var(--whatsapp);
+  color: #0b2b17;
+  font-weight: 600;
+  text-decoration: none;
+}
+.whatsapp:hover {
+  background: #1fbd5a;
+}
+
+.formulario {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px 4px;
+  border-top: 1px solid var(--borde);
+}
+.entrada {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  background: var(--blanco);
+  color: var(--texto);
+  font: inherit;
+  resize: none;
+}
+.enviar {
+  align-self: stretch;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radio-m);
+  background: var(--primario);
+  color: var(--blanco);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.enviar:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.nota {
+  margin: 0;
+  padding: 4px 16px 12px;
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+}
+
+/* Celular: el botón va arriba de "Contactar al estudio" y el panel ocupa la pantalla. */
+@media (max-width: 650px) {
+  .asistente {
+    right: 12px;
+    bottom: 69px;
+  }
+  .abrir {
+    min-height: 40px;
+    padding: 0 16px;
+  }
+  .panel {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+  }
+  .asistente[data-abierto] {
+    z-index: 60; /* sobre el encabezado fijo del sitio */
+  }
+  .asistente[data-abierto] .abrir {
+    display: none; /* el panel tiene su propio botón de cerrar */
+  }
+}

@@ -9,6 +9,10 @@ Revisión del prompt original de la "Fase 3". Cambios principales:
 - Siempre ofrece **seguir por WhatsApp** con un mensaje armado que incluye las propiedades que se vieron.
 - Se agregan límites de seguridad y de costo que faltaban (prompt injection, tope de gasto diario, pasos máximos de herramientas).
 
+> **Cómo quedó (Sprint 10):** ver el apartado "Hecho" del Sprint 10 en el plan. Diferencias con este prompt: ciclo
+> propio sobre `bindTools` (sin `createAgent`), código en `apps/api/src/modulos/asistente/`, conversaciones en memoria
+> por 24 h, y `cerca_de`, `info_loteo` y `registrar_interes` para más adelante.
+
 ---
 
 ## Prompt

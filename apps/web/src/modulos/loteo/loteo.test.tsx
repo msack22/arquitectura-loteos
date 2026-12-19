@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderizar } from "../../pruebas/renderizar";
 import { MapaLoteo } from "./componentes/MapaLoteo";
+import { avisarLotes } from "../../datos/asistente";
 import { cargarConfiguracion, reiniciarConfiguracion } from "../../datos/configuracion";
 import { proyectarAPlano } from "./geometria";
 import { Mapa3D } from "./mapa3d/Mapa3D";
@@ -111,6 +112,21 @@ describe("mapa del loteo", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+  });
+
+  it("elige el lote que nombra el asistente, solo si es de este loteo", async () => {
+    renderizar(<MapaLoteo propiedadId={1} />);
+    await screen.findByRole("list", { name: "Lotes por estado" });
+    act(() => avisarLotes([{ propiedad_id: 2, lote_id: "M1-L05" }]));
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+    act(() =>
+      avisarLotes([
+        { propiedad_id: 1, lote_id: "NO-EXISTE" },
+        { propiedad_id: 1, lote_id: "M1-L07" },
+      ]),
+    );
+    expect(await screen.findByRole("complementary", { name: "Lote 7" })).toBeInTheDocument();
+    expect(Mapa3D.crear).not.toHaveBeenCalled();
   });
 
   it("elige lotes con teclado y filtra la tabla por estado", async () => {

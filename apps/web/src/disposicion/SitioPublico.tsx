@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
+import { Asistente } from "../componentes/Asistente";
 import { Encabezado } from "../componentes/Encabezado";
 import { EnlaceContacto } from "../componentes/EnlaceContacto";
 import { PiePagina } from "../componentes/PiePagina";
@@ -27,6 +28,7 @@ export function SitioPublico() {
         <Outlet />
       </main>
       <PiePagina />
+      <Asistente />
       <EnlaceContacto className={estilos.contactoMovil}>Contactar al estudio</EnlaceContacto>
     </div>
   );

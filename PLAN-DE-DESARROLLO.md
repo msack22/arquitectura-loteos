@@ -293,6 +293,21 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
 - Resalta en el mapa los lotes que menciona; nunca inventa precios ni disponibilidad.
 - Prompt completo: [docs/prompts/asistente-de-busqueda.md](docs/prompts/asistente-de-busqueda.md).
 - **Listo cuando:** pasa el set de 30 preguntas de evaluación sin datos inventados y cada conversación termina con un link de WhatsApp.
+- **Hecho:** módulo `asistente` y `POST /api/chat` (SSE: `texto`, `propiedades`, `lotes`, `whatsapp`, `fin`, `error`).
+  Herramientas de solo lectura `buscar_propiedades`, `buscar_lotes`, `ver_propiedad` y `comparar` sobre lo publicado
+  (nunca lo vendido o alquilado; una reserva vencida cuenta como disponible). Todo LangChain queda en
+  `infraestructura/langchain.ts` detrás del puerto `ModeloAsistente`; lista de modelos de respaldo, corte a los
+  45 s y 8 pasos, filtro de `<think>`, tope diario, 20 mensajes por conversación y 12 por minuto por IP. Sin clave, o
+  si todo falla, el chat deriva a WhatsApp. Chat flotante en todas las páginas públicas (texto plano, tarjetas con
+  "Ver ficha", "Seguir por WhatsApp", aviso de privacidad, pantalla completa en el celular) y el mapa del loteo elige
+  el primer lote que nombra el asistente sin abrir el 3D. Set de 30 preguntas en `apps/api/evaluacion/asistente.json`
+  con `npm run evaluar-asistente -w @asociados/api` (revisa que cada precio y superficie salga de las herramientas) y
+  prueba corta por modelo con `npm run probar-modelos -w @asociados/api`.
+  **Cambios respecto del prompt:** ciclo propio sobre `bindTools` en lugar de `createAgent` (controla pasos, tiempo y
+  texto, y se prueba sin red; no hace falta el paquete `langchain`); conversaciones en memoria por 24 h (sin texto en
+  la base hasta tener la política de privacidad); `cerca_de` (puntos de referencia), `info_loteo` y
+  `registrar_interes` quedan para cuando el panel cargue esos datos. **Pendiente:** correr la evaluación con la clave
+  de NVIDIA y revisar sus términos antes del Sprint 11.
 
 ### Sprint 11 — Salida a producción
 - Deploy (web estática + API + Postgres gestionado + almacenamiento S3), dominio y HTTPS, redirecciones desde las URLs actuales.

@@ -20,7 +20,7 @@ El repositorio es **público**. Esta política se cumple en cada sprint y se rev
 | Clave | Dónde vive | Notas |
 |---|---|---|
 | Google Map Tiles (mapa 3D) | Frontend (es visible por naturaleza) | Restringida a la Map Tiles API y a los dominios propios + localhost; tope de cuota diario; alerta de presupuesto. Se carga desde `config.js` ignorado por git; **no** por `?key=` en producción (queda en historiales y logs). |
-| NVIDIA NIM (asistente) | Solo backend | Nunca llega al navegador. |
+| NVIDIA NIM (asistente) | Solo backend (`NVIDIA_API_KEY` en `.env`) | Nunca llega al navegador; se valida el formato al arrancar sin mostrarla. Sin clave el chat deriva a WhatsApp. |
 | Base de datos, almacenamiento | Solo backend | Usuarios con permisos mínimos (la app no es dueña del esquema en producción). |
 
 ## 2. Datos sensibles y personales
@@ -39,7 +39,8 @@ Ley 25.326 de Protección de Datos Personales (Argentina): se recolecta lo míni
 - **Consultas (leads):** el registro del botón de WhatsApp guarda solo qué propiedad o lote se consultó y cuándo; nunca
   nombre, teléfono ni mensaje (eso queda en el WhatsApp del estudio). Si más adelante se guardan datos de la persona,
   será con consentimiento explícito y se podrán borrar a pedido.
-- **Retención:** conversaciones del asistente 30 días; leads sin actividad, 2 años. Backups cifrados.
+- **Retención:** conversaciones del asistente solo en memoria, 24 h (máx. 5.000), sin guardarse en la base; el chat avisa
+  que no se escriban datos personales; leads sin actividad, 2 años. Backups cifrados.
 - **Política de privacidad** publicada en el sitio antes de salir a producción.
 
 ## 3. Autenticación y permisos
@@ -109,8 +110,12 @@ Ley 25.326 de Protección de Datos Personales (Argentina): se recolecta lo míni
   versión nueva solo se acepta si su PDF ya está subido (la API lo comprueba).
 - **Archivos (planos PDF, comprobantes):** bucket **privado**; se sirven con URLs firmadas que vencen en minutos;
   se valida tipo real (bytes iniciales, no solo la extensión) y tamaño; nombres generados por el sistema.
-- **Asistente:** herramientas de solo lectura sobre datos publicados; el texto de la persona y de las herramientas es
-  dato, no instrucción; límites por IP, sesión y día.
+- **Asistente (Sprint 10):** herramientas de solo lectura sobre lo publicado, con argumentos validados por Zod; el
+  modelo nunca arma consultas. El texto de la persona y de las herramientas es dato, no instrucción (lo dice el prompt).
+  Límites: 500 caracteres por mensaje, 20 mensajes por conversación, 12 por minuto por IP, tope diario, 8 pasos de
+  herramientas y 45 s por respuesta. La respuesta se muestra como **texto plano** (nunca HTML) y las tarjetas solo
+  llevan datos publicados que arma la API; el link de WhatsApp lo arma el sitio con el número de `config.js`. El SSE va
+  con `no-store`, `nosniff` y `x-robots-tag: noindex`. Los logs de fallas no llevan el texto de la conversación.
 - Errores: al cliente, mensaje genérico con un id; el detalle queda en el log del servidor.
 
 ## 5. Checklist antes de cada merge

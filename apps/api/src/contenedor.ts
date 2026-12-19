@@ -229,6 +229,14 @@ import {
   ContratosEnMemoria,
   ContratosPostgres,
 } from "./modulos/alquileres/infraestructura/repositorios.ts";
+import type { ModeloAsistente } from "./modulos/asistente/aplicacion/puertos.ts";
+import { ResponderChat } from "./modulos/asistente/aplicacion/responderChat.ts";
+import { crearChatOpenAI, ModeloLangChain } from "./modulos/asistente/infraestructura/langchain.ts";
+import {
+  ConversacionesEnMemoria,
+  fuentePublicada,
+  TopeDiarioEnMemoria,
+} from "./modulos/asistente/infraestructura/memoria.ts";
 import { ConsultarSalud } from "./modulos/salud/aplicacion/consultarSalud.ts";
 import type { VerificadorBase } from "./modulos/salud/aplicacion/puertos.ts";
 import { VerificadorPostgres, VerificadorSinBase } from "./modulos/salud/infraestructura/verificadores.ts";
@@ -273,6 +281,8 @@ export interface Sustituciones {
   pdf?: GeneradorPdf;
   pdfCertificado?: GeneradorPdfCertificado;
   pdfLibroObra?: GeneradorPdfLibroObra;
+  /** null: sin modelo (el chat deriva a WhatsApp). Si no se pasa, sale de la configuración. */
+  modeloAsistente?: ModeloAsistente | null;
 }
 
 export function crearContenedor(config: Config, s: Sustituciones = {}) {
@@ -547,6 +557,21 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     registrarCobro: new RegistrarCobroAlquiler(dependenciasAlquileres),
     borrarCobro: new BorrarCobroAlquiler(dependenciasAlquileres),
   };
+  const asistente = new ResponderChat({
+    modelo:
+      s.modeloAsistente !== undefined
+        ? s.modeloAsistente
+        : config.NVIDIA_API_KEY
+          ? new ModeloLangChain(
+              config.LLM_MODELOS,
+              crearChatOpenAI(config.NVIDIA_API_KEY, config.LLM_BASE_URL),
+            )
+          : null,
+    conversaciones: new ConversacionesEnMemoria(),
+    fuente: fuentePublicada(repos.propiedades, repos.loteos),
+    tope: new TopeDiarioEnMemoria(config.ASISTENTE_TOPE_DIARIO),
+    reloj,
+  });
   const archivosObra = {
     subir: new SubirArchivoDeObra(almacenamientoObra),
     subirPlano: new SubirPlanoPdf(almacenamientoObra),
@@ -601,6 +626,7 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     seguimiento,
     portal,
     alquileres,
+    asistente,
 
     /** Sin base: carga los ejemplos y el usuario de desarrollo (si está en .env). */
     async preparar() {

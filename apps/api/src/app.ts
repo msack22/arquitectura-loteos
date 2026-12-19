@@ -16,6 +16,7 @@ import { rutasConsultas } from "./modulos/consultas/http/rutas.ts";
 import { rutasContactos } from "./modulos/contactos/http/rutas.ts";
 import { rutasObra } from "./modulos/obra/http/rutas.ts";
 import { rutasPlanos } from "./modulos/planos/http/rutas.ts";
+import { rutasAsistente } from "./modulos/asistente/http/rutas.ts";
 import { rutasAlquileres } from "./modulos/alquileres/http/rutas.ts";
 import { rutasPortal } from "./modulos/portal/http/rutas.ts";
 import { rutasSeguimiento } from "./modulos/seguimiento/http/rutas.ts";
@@ -71,6 +72,7 @@ export async function construirApp(config: Config, contenedor: Contenedor) {
   await app.register(rutasSeguimiento(contenedor.seguimiento));
   await app.register(rutasPortal(contenedor.portal));
   await app.register(rutasAlquileres(contenedor.alquileres));
+  await app.register(rutasAsistente(contenedor.asistente));
 
   app.addHook("onClose", () => contenedor.cerrar());
   return app;

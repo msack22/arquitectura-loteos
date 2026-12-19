@@ -12,7 +12,7 @@ import { CABECERA_CSRF, type Rol } from "@asociados/shared";
 import { construirApp } from "../src/app.ts";
 import { relojFijo } from "../src/compartido/reloj.ts";
 import { cargarConfig } from "../src/config.ts";
-import { crearContenedor } from "../src/contenedor.ts";
+import { crearContenedor, type Sustituciones } from "../src/contenedor.ts";
 import type { Almacenamiento } from "../src/modulos/archivos/aplicacion/subirFoto.ts";
 import type { Hasher } from "../src/modulos/auth/aplicacion/puertos.ts";
 import { SesionesEnMemoria, UsuariosEnMemoria } from "../src/modulos/auth/infraestructura/memoria.ts";
@@ -55,7 +55,7 @@ export class AlmacenamientoDePrueba implements Almacenamiento {
 export const CONTRASENA = "una-clave-larga-de-prueba";
 
 /** App en memoria con los datos de ejemplo y un usuario por rol (`<rol>@ejemplo.test`). */
-export async function crearAppDePrueba() {
+export async function crearAppDePrueba(extra: Partial<Sustituciones> = {}) {
   const repositorios = {
     usuarios: new UsuariosEnMemoria(),
     sesiones: new SesionesEnMemoria(),
@@ -95,6 +95,8 @@ export async function crearAppDePrueba() {
     hasher: hasherDePrueba,
     almacenamiento,
     almacenamientoObra,
+    modeloAsistente: null,
+    ...extra,
   });
   const { cargarDatosEjemplo } = await import("../src/datosEjemplo.ts");
   await cargarDatosEjemplo(repositorios.propiedades, contenedor.loteos.importar);
