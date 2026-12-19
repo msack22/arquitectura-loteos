@@ -244,12 +244,12 @@ describe("POST /api/chat", () => {
     const e = eventos(r.body);
     expect(e.map((x) => x.tipo)).toEqual(["texto", "texto", "propiedades", "lotes", "whatsapp", "fin"]);
     const tarjetas = e.find((x) => x.tipo === "propiedades")!;
-    expect(tarjetas.tipo === "propiedades" && tarjetas.propiedades.map((p) => p.id)).toEqual([3]);
+    expect(tarjetas.tipo === "propiedades" && tarjetas.propiedades.map((p) => p.id)).toEqual([3, 1]); // la casa y el loteo de los lotes
     const lotes = e.find((x) => x.tipo === "lotes")!;
     expect(lotes.tipo === "lotes" && lotes.lotes.every((l) => l.propiedad_id === 1)).toBe(true);
     const whatsapp = e.find((x) => x.tipo === "whatsapp")!;
     expect(whatsapp.tipo === "whatsapp" && whatsapp.mensaje).toMatch(
-      /\(ref\. 3\).*Lotes: M\d+-L\d+ \(Loteo de ejemplo\)/,
+      /\(ref\. 3\).*\(ref\. 1\).*Lotes: M\d+-L\d+ \(Loteo de ejemplo\)/,
     );
 
     const fin = e.at(-1)!;
@@ -396,5 +396,6 @@ describe("set de evaluación", () => {
       [],
     );
     expect(numerosCitados("Sale US$ 25.000").filter((n) => !permitidos.has(n))).toEqual([25000]);
+    expect(numerosCitados("USD 73 000 y 95 m²")).toEqual([73000, 95]);
   });
 });

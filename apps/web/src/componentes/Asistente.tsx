@@ -24,6 +24,13 @@ interface Mensaje {
   error: boolean;
 }
 
+/** Por si el modelo igual escribe Markdown: se sacan asteriscos y numerales (el texto se muestra tal cual, sin HTML). */
+export const sinMarkdown = (texto: string) =>
+  texto
+    .replace(/\*\*|__/g, "")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^\s*\*\s+/gm, "- ");
+
 const SIN_RESPUESTA = "No pudimos responder ahora. Probá de nuevo en un rato o escribinos por WhatsApp.";
 
 /**
@@ -166,7 +173,9 @@ export function Asistente() {
                   <li key={m.id} className={m.rol === "persona" ? estilos.persona : estilos.respuesta}>
                     <span className="solo-lectores">{m.rol === "persona" ? "Vos:" : "Asistente:"}</span>
                     {m.texto ? (
-                      <p className={`${estilos.burbuja} ${m.error ? estilos.error : ""}`}>{m.texto}</p>
+                      <p className={`${estilos.burbuja} ${m.error ? estilos.error : ""}`}>
+                        {m.rol === "asistente" ? sinMarkdown(m.texto) : m.texto}
+                      </p>
                     ) : (
                       <p className={`${estilos.burbuja} ${estilos.escribiendo}`}>Buscando…</p>
                     )}

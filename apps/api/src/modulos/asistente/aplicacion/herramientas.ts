@@ -82,7 +82,14 @@ export function herramientasDelAsistente(fuente: FuentePublicada, hoy: string, h
         limite: opcional(z.number().int().min(1).max(10)),
       }),
       async (f) => {
-        const r = buscarLotes(await fuente.loteos(), f, hoy);
+        const loteos = await fuente.loteos();
+        const r = buscarLotes(loteos, f, hoy);
+        // La tarjeta del loteo (su ficha tiene el mapa) acompaña a los lotes encontrados.
+        h.anotarPropiedades(
+          loteos
+            .filter((l) => r.resultados.some((x) => x.propiedad_id === l.propiedad.id))
+            .map((l) => l.propiedad),
+        );
         for (const l of r.resultados) {
           h.lotes.set(`${l.propiedad_id}:${l.lote_id}`, {
             propiedad_id: l.propiedad_id,

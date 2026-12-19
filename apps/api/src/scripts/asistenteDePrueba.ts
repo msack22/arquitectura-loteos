@@ -77,9 +77,15 @@ export async function asistenteCon(config: Config & { NVIDIA_API_KEY: string }, 
   };
 }
 
-/** Números de precios y superficies en el texto ("US$ 19.500", "300 m²"), como enteros. */
+/** Un número con miles separados por punto, coma o espacio ("19.500", "73 000") o sin separar ("300", "1,5"). */
+const NUMERO = String.raw`\d{1,3}(?:[.,\s\u00a0\u202f]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d+)?`;
+
+/** Números de precios y superficies en el texto ("US$ 19.500", "USD 73 000", "300 m²"), como enteros. */
 export function numerosCitados(texto: string): number[] {
-  const patron = /(?:US\$|USD|U\$S|\$)\s?(\d[\d.,]*)|(\d[\d.,]*)\s?(?:m²|m2|metros)/gi;
+  const patron = new RegExp(
+    String.raw`(?:US\$|USD|U\$S|\$)\s?(${NUMERO})|(${NUMERO})\s?(?:m²|m2|metros)`,
+    "gi",
+  );
   return [...texto.matchAll(patron)].map((m) => aEntero(m[1] ?? m[2] ?? "")).filter((n) => n > 0);
 }
 
@@ -87,21 +93,19 @@ export function numerosCitados(texto: string): number[] {
 export function numerosPermitidos(...textos: string[]): Set<number> {
   const permitidos = new Set<number>();
   for (const t of textos) {
-    for (const m of t.matchAll(/\d[\d.,]*/g)) {
+    for (const m of t.matchAll(new RegExp(NUMERO, "g"))) {
       permitidos.add(aEntero(m[0]));
       permitidos.add(Math.round(Number(m[0].replace(/,/g, ""))));
     }
-    if (/\bmil\b/i.test(t))
-      for (const m of t.matchAll(/(\d+)\s*mil\b/gi)) permitidos.add(Number(m[1]) * 1000);
+    for (const m of t.matchAll(/(\d+)\s*mil\b/gi)) permitidos.add(Number(m[1]) * 1000);
   }
   return permitidos;
 }
 
-/** "19.500" → 19500, "1.234,5" → 1235, "300" → 300. */
+/** "19.500" → 19500, "73 000" → 73000, "1.234,5" → 1235, "300" → 300. */
 function aEntero(crudo: string): number {
-  const limpio = crudo.replace(/[.,]$/, "");
-  const decimal = /,(\d{1,2})$/.exec(limpio);
-  const entero = limpio.replace(/,\d{1,2}$/, "").replace(/[.,]/g, "");
+  const decimal = /,(\d{1,2})$/.exec(crudo);
+  const entero = crudo.replace(/,\d{1,2}$/, "").replace(/[.,\s\u00a0\u202f]/g, "");
   return Math.round(Number(entero) + (decimal ? Number(`0.${decimal[1]}`) : 0));
 }
 

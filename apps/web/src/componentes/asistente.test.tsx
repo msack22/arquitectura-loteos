@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTO_LOTES_ASISTENTE } from "../datos/asistente";
 import { reiniciarConfiguracion } from "../datos/configuracion";
 import { renderizar } from "../pruebas/renderizar";
-import { Asistente } from "./Asistente";
+import { Asistente, sinMarkdown } from "./Asistente";
 
 const ID = "6f1b0f5e-9a7e-4c43-9a59-2a8b8f0f6c11";
 
@@ -137,5 +137,11 @@ describe("asistente de búsqueda", () => {
     });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "¿Qué estás buscando?" })).toHaveFocus();
+  });
+
+  it("saca el Markdown que escriba el modelo", () => {
+    expect(sinMarkdown("## Opciones\n* **Dúplex** – USD 73 000\n- __Terreno__")).toBe(
+      "Opciones\n- Dúplex – USD 73 000\n- Terreno",
+    );
   });
 });
