@@ -1,5 +1,5 @@
 import { contarPorEstado } from "@asociados/shared";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ErrorApi } from "../../../datos/api";
 import { useConfiguracion } from "../../../datos/configuracion";
 import { registrarConsulta } from "../../../datos/registroConsultas";
@@ -10,6 +10,7 @@ import estilos from "./MapaLoteo.module.css";
 import { Plano2D } from "./Plano2D";
 import { TablaLotes } from "./TablaLotes";
 import { VistaMapa3D } from "./VistaMapa3D";
+import { VistaPanorama } from "./VistaPanorama";
 
 type Vista = "plano" | "3d";
 
@@ -23,7 +24,9 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
   const [eleccion, setEleccion] = useState<Vista | null>(null); // null: la vista por defecto
   const [error3D, setError3D] = useState(false);
   const [pantallaCompleta, setPantallaCompleta] = useState(false);
-  const [elegido, setElegido] = useState<string | null>(null);
+  const [elegido, setElegidoCrudo] = useState<string | null>(null);
+  const [desdeLote, setDesdeLote] = useState<string | null>(null);
+  const [panorama, setPanorama] = useState<string | null>(null);
   const [pedidoVerTodo, setPedidoVerTodo] = useState(0);
   const zonaMapa = useRef<HTMLDivElement>(null);
 
@@ -32,8 +35,18 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
   const conteo = useMemo(() => contarPorEstado(lotes), [lotes]);
   const loteElegido = lotes.find((l) => l.id === elegido);
 
+  /** Elegir otro lote (o ninguno) sale de "Ver desde el lote". */
+  function setElegido(id: string | null) {
+    setDesdeLote(null);
+    setElegidoCrudo(id);
+  }
+  const alEscape = useEffectEvent(() => {
+    if (desdeLote) setDesdeLote(null);
+    else setElegido(null);
+  });
+
   useEffect(() => {
-    const alTeclado = (e: KeyboardEvent) => e.key === "Escape" && setElegido(null);
+    const alTeclado = (e: KeyboardEvent) => e.key === "Escape" && alEscape();
     const alCambiarPantalla = () => setPantallaCompleta(document.fullscreenElement === zonaMapa.current);
     document.addEventListener("keydown", alTeclado);
     document.addEventListener("fullscreenchange", alCambiarPantalla);
@@ -60,6 +73,7 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
   const vista: Vista = hay3D ? (eleccion ?? "3d") : "plano";
   // El 3D se crea una sola vez por visita (cada creación es una sesión de Google) y después solo se oculta.
   const abierto3D = hay3D && (vista === "3d" || eleccion !== null);
+  const panoramas = datos.loteo.panoramas;
   const puedePantallaCompleta = typeof document !== "undefined" && document.fullscreenEnabled === true;
 
   function verTodo() {
@@ -91,10 +105,26 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
                 <button type="button" aria-pressed={vista === "3d"} onClick={() => setEleccion("3d")}>
                   3D
                 </button>
-                <button type="button" aria-pressed={vista === "plano"} onClick={() => setEleccion("plano")}>
+                <button
+                  type="button"
+                  aria-pressed={vista === "plano"}
+                  onClick={() => {
+                    setDesdeLote(null);
+                    setEleccion("plano");
+                  }}
+                >
                   Plano
                 </button>
               </div>
+            )}
+            {panoramas.length > 0 && (
+              <button
+                type="button"
+                className={estilos.completar}
+                onClick={() => setPanorama(panoramas[0]!.id)}
+              >
+                Fotos 360°
+              </button>
             )}
             {puedePantallaCompleta && (
               <button type="button" className={estilos.completar} onClick={alternarPantallaCompleta}>
@@ -114,6 +144,8 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
             onElegir={setElegido}
             visible={vista === "3d"}
             pedidoVerTodo={pedidoVerTodo}
+            desdeLote={desdeLote}
+            onElegirPanorama={setPanorama}
             onError={(error) => {
               if (import.meta.env.DEV) console.warn("Mapa 3D no disponible:", error);
               setError3D(true);
@@ -121,7 +153,17 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
           />
         )}
         <Leyenda conteo={conteo} onVerTodo={verTodo} />
-        {loteElegido && (
+        {desdeLote && (
+          <div className={estilos.desdeLote} role="status">
+            <span>
+              Vista desde el lote <strong>{desdeLote}</strong>. Arrastrá para mirar alrededor.
+            </span>
+            <button type="button" onClick={() => setDesdeLote(null)}>
+              Volver al loteo
+            </button>
+          </div>
+        )}
+        {loteElegido && !desdeLote && (
           <FichaLote
             lote={loteElegido}
             nombreLoteo={datos.loteo.nombre}
@@ -129,8 +171,12 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
             alConsultar={() =>
               registrarConsulta({ origen: "lote", propiedad_id: propiedadId, lote_id: loteElegido.id })
             }
+            onVerDesdeLote={vista === "3d" ? () => setDesdeLote(loteElegido.id) : undefined}
             onCerrar={() => setElegido(null)}
           />
+        )}
+        {panorama && (
+          <VistaPanorama panoramas={panoramas} inicial={panorama} onCerrar={() => setPanorama(null)} />
         )}
       </div>
 

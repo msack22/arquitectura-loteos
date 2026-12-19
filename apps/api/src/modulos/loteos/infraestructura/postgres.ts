@@ -34,7 +34,7 @@ export class LoteosPostgres implements EditorLoteos {
 
   async loteo(propiedadId: number) {
     const datos = await this.pool.query<DatosLoteo>(
-      "SELECT nombre, localidad, altura_referencia_m FROM loteos WHERE propiedad_id = $1",
+      "SELECT nombre, localidad, altura_referencia_m, panoramas FROM loteos WHERE propiedad_id = $1",
       [propiedadId],
     );
     if (!datos.rows[0]) return null;
@@ -109,10 +109,18 @@ export class LoteosPostgres implements EditorLoteos {
     }));
     await enTransaccion(this.pool, async (c) => {
       await c.query(
-        `INSERT INTO loteos (propiedad_id, nombre, localidad, altura_referencia_m) VALUES ($1, $2, $3, $4)
+        `INSERT INTO loteos (propiedad_id, nombre, localidad, altura_referencia_m, panoramas)
+         VALUES ($1, $2, $3, $4, $5::jsonb)
          ON CONFLICT (propiedad_id) DO UPDATE
-         SET nombre = EXCLUDED.nombre, localidad = EXCLUDED.localidad, altura_referencia_m = EXCLUDED.altura_referencia_m`,
-        [propiedadId, datos.nombre, datos.localidad, datos.altura_referencia_m],
+         SET nombre = EXCLUDED.nombre, localidad = EXCLUDED.localidad,
+             altura_referencia_m = EXCLUDED.altura_referencia_m, panoramas = EXCLUDED.panoramas`,
+        [
+          propiedadId,
+          datos.nombre,
+          datos.localidad,
+          datos.altura_referencia_m,
+          JSON.stringify(datos.panoramas),
+        ],
       );
       await c.query("DELETE FROM lotes WHERE propiedad_id = $1 AND id = ANY($2::text[])", [
         propiedadId,

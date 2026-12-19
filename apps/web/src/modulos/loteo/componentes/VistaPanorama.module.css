@@ -1,0 +1,85 @@
+.capa {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #0d1b2a;
+  color: var(--blanco, #fff);
+}
+.visor {
+  position: absolute;
+  inset: 0;
+}
+.barra {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 20px 24px 48px;
+  background: linear-gradient(rgb(13 27 42 / 0.75), rgb(13 27 42 / 0));
+  pointer-events: none;
+}
+.barra > * {
+  pointer-events: auto;
+}
+.antetitulo {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.titulo {
+  margin: 4px 0 0;
+  color: inherit;
+  font-size: clamp(20px, 3vw, 30px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.botones {
+  display: flex;
+  gap: 8px;
+}
+.botones button {
+  min-width: 42px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid currentColor;
+  background: rgb(13 27 42 / 0.35);
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.botones button:focus-visible {
+  outline: 2px solid var(--marca-vivo, #b5121b);
+  outline-offset: 2px;
+}
+.ayuda {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  z-index: 2;
+  margin: 0;
+  transform: translateX(-50%);
+  font-size: 13px;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+}
+.error {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 15px;
+}

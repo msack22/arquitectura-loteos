@@ -110,7 +110,42 @@ lote nuevo que llega como `reservado` queda reservado 30 días.
 
 Los loteos de ejemplo (`apps/api/datos-ejemplo/loteos/1.geojson` y `2.geojson`) se generan con `npm run lotes`: el script parte en lotes las manzanas de `scripts/manzanas-ejemplo.json`, cuyas esquinas se tomaron de manzanas vacías reales en la vista aérea, para que en el 3D los lotes queden alineados con las calles y no encima de casas. Los lotes, precios y estados son ficticios. Para moverlos a otro lugar, cambiá las esquinas (en orden noroeste, noreste, sudeste, sudoeste) y volvé a correrlo.
 
-## 4. Actualizar la versión de Cesium
+## 4. Vista desde el lote y fotos 360°
+
+**Ver desde el lote.** En el mapa 3D, la ficha de un lote tiene el botón "Ver desde el lote". Pone la cámara sobre el
+lote, a unos 18 m (como un dron bajo), mirando hacia el centro del loteo. Mientras dura, arrastrar gira la mirada en el
+lugar. "Volver al loteo" o Escape la cierran. Usa las mismas fotos 3D de Google, así que no cuesta nada aparte.
+
+**Fotos 360° propias.** Para ver el terreno como si uno estuviera parado ahí, el estudio puede sacar fotos 360° con una
+cámara 360 o con el modo panorámica del celular y agregarlas al loteo. Cada foto aparece en el mapa 3D como un pin
+"360°" y, además, se abre con el botón "Fotos 360°".
+
+1. **Formato.** JPG equirectangular, con proporción 2:1. Es lo que entregan las cámaras 360, por ejemplo de 6000 × 3000.
+   Conviene bajarla a unos 4000 × 2000 y menos de 3 MB para que cargue rápido en el celular. **Antes de publicar
+   la foto, sacale los datos de ubicación y de la cámara (EXIF)**, y fijate que no aparezcan personas ni patentes.
+2. **Dónde va el archivo.** Ponelo en `apps/web/public/panoramas/` (por ejemplo, `entrada.jpg`) o en un sitio con https.
+3. **Datos.** En el GeoJSON del loteo, dentro de `"loteo"`, agregá la lista `panoramas` con el id, el título, la
+   dirección y el punto donde se sacó la foto (la ubicación la da el celular o Google Maps):
+
+   ```json
+   "loteo": {
+     "nombre": "Nombre del loteo",
+     "localidad": "Gualeguaychú, Entre Ríos",
+     "altura_referencia_m": 45,
+     "panoramas": [
+       { "id": "entrada", "titulo": "Entrada al loteo", "url": "/panoramas/entrada.jpg", "lat": -33.0113, "lon": -58.5729 }
+     ]
+   }
+   ```
+
+   El validador solo acepta direcciones del propio sitio (`/panoramas/…`) o https, hasta 50 fotos por loteo.
+4. **Importar.** Importá el plano desde el panel como siempre. La lista de fotos del archivo **reemplaza** la anterior:
+   si el archivo no trae `panoramas`, el loteo queda sin fotos 360.
+
+El visor es [Photo Sphere Viewer](https://photo-sphere-viewer.js.org/) (licencia MIT). Se descarga solo cuando alguien
+abre una foto: pesa unos 630 kB y viene en un archivo aparte, así que el resto del sitio no se pone más lento.
+
+## 5. Actualizar la versión de Cesium
 
 La versión está fijada en `apps/web/src/modulos/loteo/mapa3d/cargarCesium.ts`. Para actualizarla:
 

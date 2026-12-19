@@ -6,6 +6,7 @@ import type {
   Cesium3DTileset,
   ColorMaterialProperty,
   Entity,
+  ScreenSpaceCameraController,
   ScreenSpaceEventHandler,
   Viewer,
 } from "cesium";
@@ -19,6 +20,8 @@ export interface EventosMapa {
   alPasar(id: string | null, x: number, y: number): void;
   /** Clic sobre un lote, o sobre otra cosa (`null`). */
   alElegir(id: string | null): void;
+  /** Clic sobre el pin de una foto 360°. */
+  alElegirPanorama(id: string): void;
 }
 
 export interface OpcionesMapa {
@@ -44,6 +47,9 @@ const ESPERA_REGIONAL_MS = 3500;
 const DURACION_BAJADA_S = 6.5;
 /** Giro lento alrededor del loteo mientras nadie toca el mapa. */
 const GIRO_GRADOS_POR_S = 1.6;
+/** Altura de la cámara en "Ver desde el lote": como un dron bajo, por encima de árboles y techos. */
+const ALTURA_DESDE_LOTE_M = 18;
+const PREFIJO_PANORAMA = "panorama:";
 
 /**
  * Fachada sobre Cesium + Google Photorealistic 3D Tiles. Es lo único del sitio que conoce Cesium:
@@ -58,6 +64,8 @@ export class Mapa3D {
   private ultimoTic = 0;
   private esperaBajada = 0;
   private etiqueta: Entity | null = null;
+  private desdeLote = false;
+  private mirarOriginal: ScreenSpaceCameraController["lookEventTypes"] | undefined;
 
   private constructor(
     private readonly C: Cesium,
@@ -148,6 +156,7 @@ export class Mapa3D {
     );
 
     Mapa3D.marcador(C, viewer, esferaLoteo.center, o.loteo.nombre);
+    Mapa3D.pinesPanorama(C, viewer, o.loteo);
 
     const manejador = new C.ScreenSpaceEventHandler(viewer.scene.canvas);
     const mapa = new Mapa3D(C, viewer, manejador, entidades, lotes, o.loteo, esferaLoteo, o.eventos, tileset);
@@ -167,6 +176,35 @@ export class Mapa3D {
     viewer.scene.fog.enabled = true;
     viewer.scene.highDynamicRange = false;
     viewer.scene.backgroundColor = C.Color.fromCssColorString("#0d1b2a");
+  }
+
+  /** Un pin "360°" por cada foto panorámica del loteo; al tocarlo se abre la foto. */
+  private static pinesPanorama(C: Cesium, viewer: Viewer, loteo: DatosLoteo) {
+    for (const p of loteo.panoramas) {
+      viewer.entities.add({
+        id: PREFIJO_PANORAMA + p.id,
+        position: C.Cartesian3.fromDegrees(p.lon, p.lat, loteo.altura_referencia_m + 6),
+        point: {
+          pixelSize: 12,
+          color: C.Color.WHITE,
+          outlineColor: C.Color.fromCssColorString("#8a020a"),
+          outlineWidth: 3,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          distanceDisplayCondition: new C.DistanceDisplayCondition(0, 2500),
+        },
+        label: {
+          text: "360°",
+          font: "700 11px Montserrat, sans-serif",
+          fillColor: C.Color.WHITE,
+          showBackground: true,
+          backgroundColor: C.Color.fromCssColorString("#8a020a").withAlpha(0.92),
+          backgroundPadding: new C.Cartesian2(6, 4),
+          pixelOffset: new C.Cartesian2(0, -20),
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          distanceDisplayCondition: new C.DistanceDisplayCondition(0, 2500),
+        },
+      });
+    }
   }
 
   /** Pin con el nombre del loteo, visible desde lejos y oculto al llegar a los lotes. */
@@ -263,6 +301,56 @@ export class Mapa3D {
     });
   }
 
+  /**
+   * Pone la cámara sobre el lote, a altura de dron bajo, mirando hacia el centro del loteo. Mientras dure, arrastrar
+   * gira la mirada en el lugar (como en una foto 360) en vez de mover el mapa.
+   */
+  vistaDesdeLote(id: string) {
+    const lote = this.lotes.get(id);
+    if (!lote) return;
+    const { C } = this;
+    clearTimeout(this.esperaBajada);
+    this.detenerGiro();
+    const [lon, lat] = centroide(lote);
+    const centro = C.Cartographic.fromCartesian(this.esferaLoteo.center);
+    const hacia = Math.atan2(
+      (C.Math.toDegrees(centro.longitude) - lon) * Math.cos(C.Math.toRadians(lat)),
+      C.Math.toDegrees(centro.latitude) - lat,
+    );
+    // Si el lote está en el centro, se mantiene el rumbo actual.
+    const rumbo = Number.isFinite(hacia) && hacia !== 0 ? hacia : this.viewer.camera.heading;
+    this.modoMirar(true);
+    this.viewer.camera.flyTo({
+      destination: C.Cartesian3.fromDegrees(lon, lat, this.loteo.altura_referencia_m + ALTURA_DESDE_LOTE_M),
+      orientation: { heading: rumbo, pitch: C.Math.toRadians(-14), roll: 0 },
+      duration: sinMovimiento() ? 0 : 2.5,
+      easingFunction: C.EasingFunction.CUBIC_IN_OUT,
+    });
+  }
+
+  /** Sale de "Ver desde el lote" y vuelve a una vista oblicua del lote. */
+  salirDeVistaDesdeLote(id: string | null) {
+    if (!this.desdeLote) return;
+    this.modoMirar(false);
+    if (id) this.volarALote(id);
+    else this.verTodo();
+  }
+
+  private modoMirar(activo: boolean) {
+    const { C } = this;
+    const control = this.viewer.scene.screenSpaceCameraController;
+    this.desdeLote = activo;
+    control.enableRotate = !activo;
+    control.enableTranslate = !activo;
+    control.enableZoom = !activo;
+    control.enableTilt = !activo;
+    control.enableLook = true;
+    this.mirarOriginal ??= control.lookEventTypes;
+    control.lookEventTypes = activo
+      ? [C.CameraEventType.LEFT_DRAG, C.CameraEventType.RIGHT_DRAG]
+      : this.mirarOriginal;
+  }
+
   elegir(id: string | null) {
     const anterior = this.elegido;
     this.elegido = id;
@@ -296,7 +384,10 @@ export class Mapa3D {
     }, C.ScreenSpaceEventType.MOUSE_MOVE);
 
     this.manejador.setInputAction((c: ScreenSpaceEventHandler.PositionedEvent) => {
-      this.eventos.alElegir(this.loteEn(c.position));
+      const entidad = this.entidadEn(c.position);
+      const panorama = Mapa3D.panorama(entidad);
+      if (panorama) this.eventos.alElegirPanorama(panorama);
+      else if (!this.desdeLote) this.eventos.alElegir(this.lote(entidad));
     }, C.ScreenSpaceEventType.LEFT_CLICK);
 
     // Cualquier gesto de la persona corta el giro automático y la bajada inicial.
@@ -341,22 +432,33 @@ export class Mapa3D {
     const posicion = this.pendienteMovimiento;
     this.pendienteMovimiento = null;
     if (!posicion || this.viewer.isDestroyed()) return;
-    const id = this.loteEn(posicion);
+    const entidad = this.entidadEn(posicion);
+    const id = this.desdeLote ? null : this.lote(entidad);
     if (id !== this.resaltado) {
       const anterior = this.resaltado;
       this.resaltado = id;
       this.pintar(anterior);
       this.pintar(id);
       this.rotular();
-      this.viewer.scene.canvas.style.cursor = id ? "pointer" : "";
     }
+    const mano = id !== null || Mapa3D.panorama(entidad) !== null;
+    this.viewer.scene.canvas.style.cursor = mano ? "pointer" : this.desdeLote ? "grab" : "";
     this.eventos.alPasar(id, posicion.x, posicion.y);
   }
 
-  private loteEn(posicion: Cartesian2): string | null {
+  /** Id de la entidad bajo el puntero (lote o pin), con un solo pick. */
+  private entidadEn(posicion: Cartesian2): string | null {
     const elegido: unknown = this.viewer.scene.pick(posicion);
     const entidad = (elegido as { id?: unknown } | undefined)?.id;
-    return entidad instanceof this.C.Entity && this.lotes.has(entidad.id) ? entidad.id : null;
+    return entidad instanceof this.C.Entity ? entidad.id : null;
+  }
+
+  private static panorama(entidad: string | null): string | null {
+    return entidad?.startsWith(PREFIJO_PANORAMA) ? entidad.slice(PREFIJO_PANORAMA.length) : null;
+  }
+
+  private lote(entidad: string | null): string | null {
+    return entidad !== null && this.lotes.has(entidad) ? entidad : null;
   }
 
   private pintar(id: string | null) {

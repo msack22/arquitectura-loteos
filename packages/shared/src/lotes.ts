@@ -34,12 +34,40 @@ export const LoteGeoJSONSchema = z.object({
   properties: LoteSchema,
 });
 
+/**
+ * Dirección de una foto 360°: una ruta del propio sitio (`/panoramas/…`) o una dirección https.
+ * Nada de `//otro-sitio`, `javascript:` ni `data:`.
+ */
+const UrlPanoramaSchema = z
+  .string()
+  .max(500)
+  .refine(
+    (u) => (/^\/[^/\\]/.test(u) || /^https:\/\/[^\s]+$/.test(u)) && !/\s/.test(u),
+    "La foto 360 tiene que ser una ruta del sitio (/panoramas/…) o una dirección https",
+  );
+
+/** Foto 360° (equirectangular, 2:1) tomada en un punto del loteo. Se ve como un pin en el mapa 3D. */
+export const PanoramaSchema = z.object({
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, "Id de la foto 360: letras, números, - o _"),
+  titulo: z.string().min(1).max(80),
+  url: UrlPanoramaSchema,
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+});
+export type Panorama = z.infer<typeof PanoramaSchema>;
+
 /** Datos generales del loteo, como miembro extra del FeatureCollection. */
 export const DatosLoteoSchema = z.object({
   nombre: z.string().min(1).max(80),
   localidad: z.string().min(1).max(80),
   /** Altura aproximada del terreno sobre el elipsoide (m), para ubicar la cámara del mapa 3D. */
   altura_referencia_m: z.number().min(-100).max(5000).default(30),
+  /** Fotos 360° del loteo (opcional). */
+  panoramas: z
+    .array(PanoramaSchema)
+    .max(50)
+    .default([])
+    .refine((p) => new Set(p.map((x) => x.id)).size === p.length, "Hay fotos 360 con el mismo id"),
 });
 
 export const LoteoGeoJSONSchema = z

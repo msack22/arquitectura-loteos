@@ -1,5 +1,5 @@
 import { linkWhatsApp, mensajeConsultaLote, type Lote } from "@asociados/shared";
-import { BotonEnlace } from "../../../componentes/Boton";
+import { Boton, BotonEnlace } from "../../../componentes/Boton";
 import { ChipEstado } from "../../../componentes/ChipEstado";
 import { formatearPrecio, formatearSuperficie } from "../formato";
 import estilos from "./FichaLote.module.css";
@@ -10,10 +10,12 @@ interface Props {
   whatsapp: string;
   /** Se llama al tocar "Consultar por WhatsApp" (registro de la consulta). */
   alConsultar?: () => void;
+  /** Si está, ofrece "Ver desde el lote" (solo en el mapa 3D). */
+  onVerDesdeLote?: () => void;
   onCerrar: () => void;
 }
 
-export function FichaLote({ lote, nombreLoteo, whatsapp, alConsultar, onCerrar }: Props) {
+export function FichaLote({ lote, nombreLoteo, whatsapp, alConsultar, onVerDesdeLote, onCerrar }: Props) {
   const link = linkWhatsApp(whatsapp, mensajeConsultaLote(lote, nombreLoteo));
   return (
     <aside className={estilos.ficha} aria-labelledby="ficha-lote-titulo" aria-live="polite">
@@ -55,6 +57,11 @@ export function FichaLote({ lote, nombreLoteo, whatsapp, alConsultar, onCerrar }
         </BotonEnlace>
       ) : (
         <p className={estilos.aviso}>Escribinos por Instagram o Facebook para consultar por este lote.</p>
+      )}
+      {onVerDesdeLote && (
+        <Boton variante="secundario" anchoCompleto onClick={onVerDesdeLote}>
+          Ver desde el lote
+        </Boton>
       )}
     </aside>
   );

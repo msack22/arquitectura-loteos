@@ -115,6 +115,39 @@
   min-height: 0;
 }
 
+/* Aviso de "Ver desde el lote", abajo al centro. */
+.desdeLote {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 18px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 12px 16px;
+  transform: translateX(-50%);
+  background: rgb(36 36 36 / 0.9);
+  color: var(--blanco, #fff);
+  font-size: 14px;
+}
+.desdeLote button {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
 .lista summary {
   display: inline-flex;
   align-items: center;

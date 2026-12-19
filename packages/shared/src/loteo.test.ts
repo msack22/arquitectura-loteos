@@ -36,6 +36,28 @@ describe("LoteoGeoJSONSchema", () => {
     expect(r.loteo.altura_referencia_m).toBe(30);
   });
 
+  it("acepta fotos 360 del sitio o https y rechaza otras direcciones", () => {
+    const conFoto = (url: string) => ({
+      ...coleccion([feature("M1-L01")]),
+      loteo: {
+        nombre: "Loteo",
+        localidad: "Gualeguaychú",
+        panoramas: [{ id: "entrada", titulo: "Entrada", url, lat: -33, lon: -58.5 }],
+      },
+    });
+    expect(LoteoGeoJSONSchema.parse(coleccion([feature("M1-L01")])).loteo.panoramas).toEqual([]);
+    expect(LoteoGeoJSONSchema.safeParse(conFoto("/panoramas/entrada.jpg")).success).toBe(true);
+    expect(LoteoGeoJSONSchema.safeParse(conFoto("https://fotos.example/entrada.jpg")).success).toBe(true);
+    for (const mala of [
+      "//otro.example/x.jpg",
+      "http://x.example/a.jpg",
+      "javascript:alert(1)",
+      "data:image/png,x",
+      "/a b.jpg",
+    ])
+      expect(LoteoGeoJSONSchema.safeParse(conFoto(mala)).success, mala).toBe(false);
+  });
+
   it("rechaza anillos abiertos", () => {
     const abierto = [cuadrado[0]!.slice(0, 4).concat([[-58.6, -33.1]])];
     expect(LoteoGeoJSONSchema.safeParse(coleccion([feature("M1-L01", abierto)])).success).toBe(false);

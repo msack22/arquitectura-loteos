@@ -10,6 +10,9 @@ interface Props extends PropsVistaLotes {
   visible: boolean;
   /** Cambia cada vez que la persona pide "Ver todo el loteo". */
   pedidoVerTodo: number;
+  /** Lote desde el que se mira ("Ver desde el lote"), o null. */
+  desdeLote: string | null;
+  onElegirPanorama: (id: string) => void;
   onError: (error: unknown) => void;
 }
 
@@ -25,6 +28,8 @@ export function VistaMapa3D({
   onElegir,
   visible,
   pedidoVerTodo,
+  desdeLote,
+  onElegirPanorama,
   onError,
 }: Props) {
   const contenedor = useRef<HTMLDivElement>(null);
@@ -33,6 +38,9 @@ export function VistaMapa3D({
 
   const elegir = useEffectEvent((id: string | null) => onElegir(id));
   const fallar = useEffectEvent((error: unknown) => onError(error));
+  const abrirPanorama = useEffectEvent((id: string) => onElegirPanorama(id));
+  // Al salir de "Ver desde el lote" la cámara vuelve al lote elegido en ese momento.
+  const salirDeVista = useEffectEvent(() => mapa.current?.salirDeVistaDesdeLote(elegido));
 
   useEffect(() => {
     const elemento = contenedor.current;
@@ -46,6 +54,7 @@ export function VistaMapa3D({
       eventos: {
         alPasar: () => {}, // el rótulo del lote lo dibuja el propio mapa, fijo sobre el lote
         alElegir: (id) => elegir(id),
+        alElegirPanorama: (id) => abrirPanorama(id),
       },
     })
       .then((m) => {
@@ -75,6 +84,12 @@ export function VistaMapa3D({
   useEffect(() => {
     if (listo && pedidoVerTodo > 0) mapa.current?.verTodo();
   }, [pedidoVerTodo, listo]);
+
+  useEffect(() => {
+    if (!listo || !mapa.current) return;
+    if (desdeLote) mapa.current.vistaDesdeLote(desdeLote);
+    else salirDeVista();
+  }, [desdeLote, listo]);
 
   useEffect(() => {
     if (listo && visible) mapa.current?.redibujar();

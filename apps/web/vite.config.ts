@@ -19,6 +19,9 @@ export default defineConfig({
     port: 5173,
     proxy: { "/api": { target: "http://127.0.0.1:3101", changeOrigin: false } },
   },
+  // El visor de fotos 360 (Photo Sphere Viewer + three.js, ~630 kB) es un archivo aparte que se baja solo al abrir una
+  // foto; el resto del sitio queda por debajo de este límite.
+  build: { chunkSizeWarningLimit: 700 },
   // Copia de prueba (build): se comparte con el túnel de revisión (as.devnex.com.ar) o uno rápido. El servidor de desarrollo no.
   preview: {
     host: "127.0.0.1",

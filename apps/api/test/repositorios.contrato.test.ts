@@ -86,7 +86,12 @@ const lote = (id: string, n: number, cambios: Partial<LoteGuardado> = {}): LoteG
   ...cambios,
 });
 
-const datosLoteo = { nombre: "Loteo de prueba", localidad: "Gualeguaychú", altura_referencia_m: 30 };
+const datosLoteo = {
+  nombre: "Loteo de prueba",
+  localidad: "Gualeguaychú",
+  altura_referencia_m: 30,
+  panoramas: [{ id: "entrada", titulo: "Entrada", url: "/panoramas/entrada.jpg", lat: -33.01, lon: -58.57 }],
+};
 
 function contrato(nombre: string, crear: () => Promise<Repositorios>) {
   describe(`repositorios: ${nombre}`, () => {
