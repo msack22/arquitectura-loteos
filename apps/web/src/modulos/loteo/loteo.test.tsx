@@ -110,21 +110,35 @@ describe("mapa del loteo", () => {
     renderizar(<MapaLoteo propiedadId={1} />);
     await screen.findByRole("list", { name: "Lotes por estado" });
     await act(() => cargarConfiguracion());
-    expect(screen.queryByRole("button", { name: "Ver mapa 3D" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Vista del loteo" })).not.toBeInTheDocument();
+    expect(Mapa3D.crear).not.toHaveBeenCalled();
     expect(document.querySelector('script[src*="cesium"]')).toBeNull();
   });
 
-  it("crea el mapa 3D una sola vez, solo al pedirlo, y vuelve al plano si falla", async () => {
+  it("con clave arranca en 3D, pasa al plano sin volver a crear el mapa", async () => {
+    window.ASOCIADOS_CONFIG = { googleMapsKey: "clave-de-prueba", whatsapp: "" };
+    const mapa = { animacionInicial: vi.fn(), elegir: vi.fn(), redibujar: vi.fn(), destruir: vi.fn() };
+    vi.mocked(Mapa3D.crear).mockResolvedValue(mapa as unknown as Mapa3D);
+    renderizar(<MapaLoteo propiedadId={1} />);
+    await waitFor(() => expect(Mapa3D.crear).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mapa.animacionInicial).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("button", { name: "3D" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Loteo de ejemplo")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Plano" }));
+    expect(screen.getByRole("group", { name: /Plano del loteo/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "3D" }));
+    expect(screen.queryByRole("group", { name: /Plano del loteo/ })).not.toBeInTheDocument();
+    expect(Mapa3D.crear).toHaveBeenCalledTimes(1);
+  });
+
+  it("si el 3D falla, muestra el plano y avisa", async () => {
     window.ASOCIADOS_CONFIG = { googleMapsKey: "clave-de-prueba", whatsapp: "" };
     vi.mocked(Mapa3D.crear).mockRejectedValue(new Error("403"));
     renderizar(<MapaLoteo propiedadId={1} />);
-    const boton = await screen.findByRole("button", { name: "Ver mapa 3D" });
-    expect(Mapa3D.crear).not.toHaveBeenCalled();
-
-    fireEvent.click(boton);
     await waitFor(() => expect(Mapa3D.crear).toHaveBeenCalledTimes(1));
     expect(await screen.findByText(/El mapa 3D no está disponible/)).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /Plano del loteo/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Ver mapa 3D" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Vista del loteo" })).not.toBeInTheDocument();
   });
 });

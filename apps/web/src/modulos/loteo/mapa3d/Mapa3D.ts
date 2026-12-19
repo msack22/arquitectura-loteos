@@ -2,12 +2,15 @@ import type { DatosLoteo, LoteGeoJSON } from "@asociados/shared";
 import type {
   BoundingSphere,
   Cartesian2,
+  Cartesian3,
+  Cesium3DTileset,
   ColorMaterialProperty,
   Entity,
   ScreenSpaceEventHandler,
   Viewer,
 } from "cesium";
 import { COLOR_ESTADO } from "../colores";
+import { formatearPrecio, formatearSuperficie } from "../formato";
 import { anilloAbierto, centroide, extension, radioEnMetros } from "../geometria";
 import { cargarCesium, type Cesium } from "./cargarCesium";
 
@@ -27,10 +30,20 @@ export interface OpcionesMapa {
   cancelado: () => boolean;
 }
 
-const ALFA_NORMAL = 0.45;
-const ALFA_RESALTADO = 0.75;
-const ALFA_ELEGIDO = 0.9;
-const DURACION_INICIAL_S = 7;
+// Relleno suave y borde blanco fino, como en los recorridos de loteos con dron.
+const ALFA_NORMAL = 0.32;
+const ALFA_RESALTADO = 0.6;
+const ALFA_ELEGIDO = 0.8;
+const BORDE_NORMAL = 1.5;
+const BORDE_RESALTADO = 2.5;
+const BORDE_ELEGIDO = 3.5;
+/** Vista regional del comienzo: la ciudad entera, con el marcador del loteo. */
+const ALTURA_REGIONAL_M = 5500;
+const ALEJAMIENTO_REGIONAL_M = 6500;
+const ESPERA_REGIONAL_MS = 2200;
+const DURACION_BAJADA_S = 6.5;
+/** Giro lento alrededor del loteo mientras nadie toca el mapa. */
+const GIRO_GRADOS_POR_S = 1.6;
 
 /**
  * Fachada sobre Cesium + Google Photorealistic 3D Tiles. Es lo único del sitio que conoce Cesium:
@@ -41,6 +54,10 @@ export class Mapa3D {
   private elegido: string | null = null;
   private pendienteMovimiento: Cartesian2 | null = null;
   private cuadro = 0;
+  private girando = false;
+  private ultimoTic = 0;
+  private esperaBajada = 0;
+  private etiqueta: Entity | null = null;
 
   private constructor(
     private readonly C: Cesium,
@@ -51,6 +68,7 @@ export class Mapa3D {
     private readonly loteo: DatosLoteo,
     private readonly esferaLoteo: BoundingSphere,
     private readonly eventos: EventosMapa,
+    private readonly tileset: Cesium3DTileset,
   ) {}
 
   /** Devuelve null si se canceló antes de terminar (por ejemplo, la persona salió de la página). */
@@ -74,10 +92,12 @@ export class Mapa3D {
       selectionIndicator: false,
       requestRenderMode: true,
       maximumRenderTimeChange: Infinity,
+      msaaSamples: 4, // bordes de los lotes sin serrucho
     });
+    let tileset: Cesium3DTileset;
     try {
       // Sin geocodificador: cumple la condición de Google de no usar otro geocodificador con estos mosaicos.
-      const tileset = await C.createGooglePhotorealistic3DTileset(
+      tileset = await C.createGooglePhotorealistic3DTileset(
         { key: o.clave, onlyUsingWithGoogleGeocoder: true },
         { showCreditsOnScreen: true },
       );
@@ -90,6 +110,8 @@ export class Mapa3D {
       viewer.destroy();
       throw error;
     }
+
+    Mapa3D.suavizar(C, viewer);
 
     const entidades = new Map<string, Entity>();
     const lotes = new Map<string, LoteGeoJSON>();
@@ -105,8 +127,8 @@ export class Mapa3D {
         },
         polyline: {
           positions: C.Cartesian3.fromDegreesArray([...plano, ...plano.slice(0, 2)]),
-          width: 2,
-          material: C.Color.WHITE,
+          width: BORDE_NORMAL,
+          material: C.Color.WHITE.withAlpha(0.9),
           clampToGround: true,
           classificationType: C.ClassificationType.CESIUM_3D_TILE,
         },
@@ -125,33 +147,102 @@ export class Mapa3D {
       radioEnMetros(ext),
     );
 
+    Mapa3D.marcador(C, viewer, esferaLoteo.center, o.loteo.nombre);
+
     const manejador = new C.ScreenSpaceEventHandler(viewer.scene.canvas);
-    const mapa = new Mapa3D(C, viewer, manejador, entidades, lotes, o.loteo, esferaLoteo, o.eventos);
+    const mapa = new Mapa3D(C, viewer, manejador, entidades, lotes, o.loteo, esferaLoteo, o.eventos, tileset);
     mapa.escuchar();
     return mapa;
   }
 
-  /** Bajada de 6–8 s desde una vista satelital hasta una toma oblicua tipo dron. */
-  animacionInicial() {
-    const { C } = this;
-    const centro = C.Cartographic.fromCartesian(this.esferaLoteo.center);
-    this.viewer.camera.setView({
-      destination: C.Cartesian3.fromRadians(centro.longitude, centro.latitude, centro.height + 2500),
-      orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 },
-    });
-    this.verTodo(sinMovimiento() ? 0 : DURACION_INICIAL_S);
+  /** Ajustes para que el recorrido se sienta fluido: antialiasing, inercia más larga y límites de zoom. */
+  private static suavizar(C: Cesium, viewer: Viewer) {
+    viewer.scene.postProcessStages.fxaa.enabled = true;
+    const control = viewer.scene.screenSpaceCameraController;
+    control.inertiaSpin = 0.93;
+    control.inertiaTranslate = 0.93;
+    control.inertiaZoom = 0.85;
+    control.minimumZoomDistance = 30;
+    control.maximumZoomDistance = 12_000;
+    viewer.scene.fog.enabled = true;
+    viewer.scene.highDynamicRange = false;
+    viewer.scene.backgroundColor = C.Color.fromCssColorString("#0d1b2a");
   }
 
-  verTodo(duracion = 2) {
+  /** Pin con el nombre del loteo, visible desde lejos y oculto al llegar a los lotes. */
+  private static marcador(C: Cesium, viewer: Viewer, centro: Cartesian3, nombre: string) {
+    const lejos = new C.DistanceDisplayCondition(900, Number.POSITIVE_INFINITY);
+    viewer.entities.add({
+      position: centro,
+      point: {
+        pixelSize: 14,
+        color: C.Color.fromCssColorString("#8a020a"),
+        outlineColor: C.Color.WHITE,
+        outlineWidth: 3,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        distanceDisplayCondition: lejos,
+      },
+      label: {
+        text: nombre.toUpperCase(),
+        font: "600 13px Montserrat, sans-serif",
+        fillColor: C.Color.WHITE,
+        showBackground: true,
+        backgroundColor: C.Color.fromCssColorString("#242424").withAlpha(0.85),
+        backgroundPadding: new C.Cartesian2(10, 6),
+        pixelOffset: new C.Cartesian2(0, -26),
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        distanceDisplayCondition: lejos,
+      },
+    });
+  }
+
+  /**
+   * Arranca con la ciudad entera y el marcador del loteo; cuando cargan esas fotos, baja como un dron hasta los
+   * lotes y queda girando despacio.
+   */
+  animacionInicial() {
+    if (sinMovimiento()) {
+      this.verTodo(0);
+      return;
+    }
     const { C } = this;
+    const centro = C.Cartographic.fromCartesian(this.esferaLoteo.center);
+    const alSur = ALEJAMIENTO_REGIONAL_M / 111_000;
+    this.viewer.camera.setView({
+      destination: C.Cartesian3.fromRadians(
+        centro.longitude,
+        centro.latitude - C.Math.toRadians(alSur),
+        centro.height + ALTURA_REGIONAL_M,
+      ),
+      orientation: {
+        heading: 0,
+        pitch: -Math.atan2(ALTURA_REGIONAL_M, ALEJAMIENTO_REGIONAL_M),
+        roll: 0,
+      },
+    });
+    const inicio = performance.now();
+    const esperar = () => {
+      if (this.viewer.isDestroyed()) return;
+      const listo = this.tileset.tilesLoaded && performance.now() - inicio > 900;
+      if (listo || performance.now() - inicio > ESPERA_REGIONAL_MS) this.verTodo(DURACION_BAJADA_S);
+      else this.esperaBajada = window.setTimeout(esperar, 150);
+    };
+    this.esperaBajada = window.setTimeout(esperar, 300);
+  }
+
+  verTodo(duracion = 2.2) {
+    const { C } = this;
+    this.detenerGiro();
     this.viewer.camera.flyToBoundingSphere(this.esferaLoteo, {
       duration: duracion,
       offset: new C.HeadingPitchRange(
-        C.Math.toRadians(25),
-        C.Math.toRadians(-32),
-        this.esferaLoteo.radius * 4,
+        C.Math.toRadians(20),
+        C.Math.toRadians(-33),
+        this.esferaLoteo.radius * 3,
       ),
-      easingFunction: C.EasingFunction.QUADRATIC_IN_OUT,
+      maximumHeight: ALTURA_REGIONAL_M,
+      easingFunction: C.EasingFunction.CUBIC_IN_OUT,
+      complete: () => this.girar(),
     });
   }
 
@@ -164,9 +255,11 @@ export class Mapa3D {
       C.Cartesian3.fromDegrees(lon, lat, this.loteo.altura_referencia_m),
       25,
     );
+    this.detenerGiro();
     this.viewer.camera.flyToBoundingSphere(esfera, {
-      duration: sinMovimiento() ? 0 : 1.8,
-      offset: new C.HeadingPitchRange(this.viewer.camera.heading, C.Math.toRadians(-40), 140),
+      duration: sinMovimiento() ? 0 : 2,
+      offset: new C.HeadingPitchRange(this.viewer.camera.heading, C.Math.toRadians(-42), 150),
+      easingFunction: C.EasingFunction.CUBIC_IN_OUT,
     });
   }
 
@@ -175,6 +268,7 @@ export class Mapa3D {
     this.elegido = id;
     this.pintar(anterior);
     this.pintar(id);
+    this.rotular();
   }
 
   /** Después de volver a mostrar el contenedor (estaba oculto), ajusta el tamaño y redibuja. */
@@ -186,6 +280,8 @@ export class Mapa3D {
 
   destruir() {
     cancelAnimationFrame(this.cuadro);
+    clearTimeout(this.esperaBajada);
+    this.detenerGiro();
     if (!this.manejador.isDestroyed()) this.manejador.destroy();
     if (!this.viewer.isDestroyed()) this.viewer.destroy();
   }
@@ -202,7 +298,44 @@ export class Mapa3D {
     this.manejador.setInputAction((c: ScreenSpaceEventHandler.PositionedEvent) => {
       this.eventos.alElegir(this.loteEn(c.position));
     }, C.ScreenSpaceEventType.LEFT_CLICK);
+
+    // Cualquier gesto de la persona corta el giro automático y la bajada inicial.
+    const tomarControl = () => {
+      clearTimeout(this.esperaBajada);
+      this.detenerGiro();
+    };
+    for (const tipo of [
+      C.ScreenSpaceEventType.LEFT_DOWN,
+      C.ScreenSpaceEventType.RIGHT_DOWN,
+      C.ScreenSpaceEventType.MIDDLE_DOWN,
+      C.ScreenSpaceEventType.WHEEL,
+      C.ScreenSpaceEventType.PINCH_START,
+    ]) {
+      this.manejador.setInputAction(tomarControl, tipo);
+    }
+    this.viewer.clock.onTick.addEventListener(this.alTic);
   }
+
+  private girar() {
+    if (sinMovimiento() || this.viewer.isDestroyed()) return;
+    this.girando = true;
+    this.ultimoTic = performance.now();
+  }
+
+  private detenerGiro() {
+    this.girando = false;
+  }
+
+  /** Gira la cámara alrededor de la vertical del centro del loteo. */
+  private readonly alTic = () => {
+    if (!this.girando || this.viewer.isDestroyed()) return;
+    const { C } = this;
+    const ahora = performance.now();
+    const segundos = Math.min((ahora - this.ultimoTic) / 1000, 0.1);
+    this.ultimoTic = ahora;
+    const eje = C.Cartesian3.normalize(this.esferaLoteo.center, new C.Cartesian3());
+    this.viewer.camera.rotate(eje, C.Math.toRadians(GIRO_GRADOS_POR_S * segundos));
+  };
 
   private procesarMovimiento() {
     const posicion = this.pendienteMovimiento;
@@ -214,6 +347,7 @@ export class Mapa3D {
       this.resaltado = id;
       this.pintar(anterior);
       this.pintar(id);
+      this.rotular();
       this.viewer.scene.canvas.style.cursor = id ? "pointer" : "";
     }
     this.eventos.alPasar(id, posicion.x, posicion.y);
@@ -234,7 +368,46 @@ export class Mapa3D {
     const alfa = id === this.elegido ? ALFA_ELEGIDO : id === this.resaltado ? ALFA_RESALTADO : ALFA_NORMAL;
     const color = C.Color.fromCssColorString(COLOR_ESTADO[lote.properties.estado]).withAlpha(alfa);
     (entidad.polygon.material as ColorMaterialProperty).color = new C.ConstantProperty(color);
-    entidad.polyline.width = new C.ConstantProperty(id === this.elegido ? 4 : 2);
+    const borde =
+      id === this.elegido ? BORDE_ELEGIDO : id === this.resaltado ? BORDE_RESALTADO : BORDE_NORMAL;
+    entidad.polyline.width = new C.ConstantProperty(borde);
+    this.viewer.scene.requestRender();
+  }
+
+  /** Rótulo fijo sobre el lote resaltado (o el elegido): número, superficie y precio. */
+  private rotular() {
+    const { C } = this;
+    const id = this.resaltado ?? this.elegido;
+    const lote = id ? this.lotes.get(id) : undefined;
+    if (!lote) {
+      if (this.etiqueta) this.etiqueta.show = false;
+      this.viewer.scene.requestRender();
+      return;
+    }
+    const [lon, lat] = centroide(lote);
+    const p = lote.properties;
+    const posicion = C.Cartesian3.fromDegrees(lon, lat, this.loteo.altura_referencia_m + 4);
+    const texto = `${p.id}\n${formatearSuperficie(p.superficie_m2)} · ${formatearPrecio(p.precio_usd)}`;
+    if (!this.etiqueta) {
+      this.etiqueta = this.viewer.entities.add({
+        position: posicion,
+        label: {
+          text: texto,
+          font: "600 13px Montserrat, sans-serif",
+          fillColor: C.Color.WHITE,
+          showBackground: true,
+          backgroundColor: C.Color.fromCssColorString("#242424").withAlpha(0.88),
+          backgroundPadding: new C.Cartesian2(10, 7),
+          verticalOrigin: C.VerticalOrigin.BOTTOM,
+          pixelOffset: new C.Cartesian2(0, -8),
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        },
+      });
+    } else {
+      this.etiqueta.position = new C.ConstantPositionProperty(posicion);
+      if (this.etiqueta.label) this.etiqueta.label.text = new C.ConstantProperty(texto);
+      this.etiqueta.show = true;
+    }
     this.viewer.scene.requestRender();
   }
 }

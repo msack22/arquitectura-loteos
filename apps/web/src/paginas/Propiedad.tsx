@@ -64,6 +64,16 @@ export function Propiedad() {
         <p className={estilos.ubicacion}>{ubicacionTexto(propiedad)}</p>
       </div>
 
+      {/* En un loteo, el mapa 3D a todo el ancho es la portada de la ficha. */}
+      {propiedad.operacion === "loteo" && (
+        <section className={estilos.portadaLoteo} aria-labelledby="titulo-plano">
+          <h2 id="titulo-plano" className={estilos.oculto}>
+            Plano del loteo
+          </h2>
+          <MapaLoteo propiedadId={propiedad.id} />
+        </section>
+      )}
+
       <div className={`contenedor ${estilos.cuerpo}`}>
         <div className={estilos.principal}>
           <Galeria fotos={propiedad.fotos} titulo={propiedad.titulo} />
@@ -98,16 +108,6 @@ export function Propiedad() {
           <Consulta propiedad={propiedad} precio={precioTexto(propiedad)} />
         </aside>
       </div>
-
-      {propiedad.operacion === "loteo" && (
-        <section className={`contenedor ${estilos.seccionAncha}`} aria-labelledby="titulo-plano">
-          <h2 id="titulo-plano">Plano del loteo</h2>
-          <p className={estilos.ayuda}>
-            Elegí un lote para ver su superficie, el precio y consultarnos por WhatsApp.
-          </p>
-          <MapaLoteo propiedadId={propiedad.id} />
-        </section>
-      )}
 
       {propiedad.ubicacion && (
         <section className={`contenedor ${estilos.seccionAncha}`} aria-labelledby="titulo-ubicacion">

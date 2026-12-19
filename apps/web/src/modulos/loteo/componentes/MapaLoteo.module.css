@@ -6,27 +6,124 @@
 .bloque > * {
   min-width: 0;
 }
-.barra {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  min-height: 48px;
-}
 .nota {
+  margin: 0;
   color: var(--gris-600);
   font-size: 14px;
 }
+
+/* Mapa a todo el ancho, casi a pantalla completa: es la portada del loteo. */
 .mapa {
   position: relative;
-  height: min(72vh, 640px);
-  min-height: 460px;
+  height: calc(100svh - var(--alto-encabezado, 0px));
+  min-height: 520px;
+  max-height: 960px;
   overflow: hidden;
-  border-radius: var(--radio-l);
-  box-shadow: var(--sombra-tarjeta);
-  scroll-margin-top: 16px;
+  background: #0d1b2a;
+  scroll-margin-top: var(--alto-encabezado, 16px);
 }
+.completa {
+  height: 100vh;
+  max-height: none;
+}
+
+/* Barra superior: nombre del loteo y controles. Sobre el 3D flota encima de las fotos. */
+.superior {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 20px 24px;
+  background: var(--hueso, #f4f3f1);
+  color: var(--gris-900, #242424);
+}
+.sobreFoto {
+  position: absolute;
+  inset: 0 0 auto;
+  padding-bottom: 48px;
+  background: linear-gradient(rgb(13 27 42 / 0.72), rgb(13 27 42 / 0));
+  color: var(--blanco, #fff);
+  pointer-events: none;
+}
+.sobreFoto > * {
+  pointer-events: auto;
+}
+.rotulo {
+  min-width: 0;
+}
+.nombre {
+  margin: 0;
+  font-size: clamp(22px, 3.4vw, 38px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lugar {
+  margin: 6px 0 0;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.selector {
+  display: inline-flex;
+  border: 1px solid currentColor;
+}
+.selector button,
+.completar {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.selector button[aria-pressed="true"] {
+  background: var(--marca, #8a020a);
+  color: var(--blanco, #fff);
+}
+.completar {
+  border: 1px solid currentColor;
+}
+.selector button:focus-visible,
+.completar:focus-visible {
+  outline: 2px solid var(--marca-vivo, #b5121b);
+  outline-offset: 2px;
+}
+/* En el plano, la barra ocupa su lugar y el SVG usa el resto. */
+.mapa:has(> .superior:not(.sobreFoto)) {
+  display: flex;
+  flex-direction: column;
+}
+.mapa:has(> .superior:not(.sobreFoto)) > :nth-child(2) {
+  flex: 1;
+  min-height: 0;
+}
+
 .subtitulo {
-  margin: 24px 0 0;
+  margin: 24px 0 12px;
   font-size: 22px;
+}
+
+@media (max-width: 650px) {
+  .superior {
+    padding: 14px 16px;
+  }
+  .mapa {
+    min-height: 480px;
+  }
 }

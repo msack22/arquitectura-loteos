@@ -1,7 +1,6 @@
 import type { DatosLoteo } from "@asociados/shared";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Mapa3D } from "../mapa3d/Mapa3D";
-import { EtiquetaFlotante } from "./EtiquetaFlotante";
 import type { PropsVistaLotes } from "./Plano2D";
 import estilos from "./VistaMapa3D.module.css";
 
@@ -31,8 +30,6 @@ export function VistaMapa3D({
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<Mapa3D | null>(null);
   const [listo, setListo] = useState(false);
-  const [sobre, setSobre] = useState<{ id: string; x: number; y: number } | null>(null);
-  const porId = useMemo(() => new Map(lotes.map((l) => [l.properties.id, l.properties])), [lotes]);
 
   const elegir = useEffectEvent((id: string | null) => onElegir(id));
   const fallar = useEffectEvent((error: unknown) => onError(error));
@@ -47,7 +44,7 @@ export function VistaMapa3D({
       lotes,
       cancelado: () => cancelado,
       eventos: {
-        alPasar: (id, x, y) => setSobre(id ? { id, x, y } : null),
+        alPasar: () => {}, // el rótulo del lote lo dibuja el propio mapa, fijo sobre el lote
         alElegir: (id) => elegir(id),
       },
     })
@@ -83,7 +80,6 @@ export function VistaMapa3D({
     if (listo && visible) mapa.current?.redibujar();
   }, [visible, listo]);
 
-  const loteSobre = sobre ? porId.get(sobre.id) : undefined;
   return (
     <div className={estilos.marco} hidden={!visible}>
       <div
@@ -97,7 +93,6 @@ export function VistaMapa3D({
           Cargando mapa 3D…
         </p>
       )}
-      {sobre && loteSobre && <EtiquetaFlotante lote={loteSobre} x={sobre.x} y={sobre.y} />}
     </div>
   );
 }

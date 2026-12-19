@@ -1,6 +1,5 @@
 import { contarPorEstado } from "@asociados/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Boton } from "../../../componentes/Boton";
 import { ErrorApi } from "../../../datos/api";
 import { useConfiguracion } from "../../../datos/configuracion";
 import { registrarConsulta } from "../../../datos/registroConsultas";
@@ -14,13 +13,16 @@ import { VistaMapa3D } from "./VistaMapa3D";
 
 type Vista = "plano" | "3d";
 
-/** Plano 2D + mapa 3D + tabla de lotes de un loteo. Va dentro de la ficha de la propiedad. */
+/**
+ * Mapa 3D a pantalla ancha (con el plano 2D como alternativa) + tabla de lotes. Es la portada de la ficha de un
+ * loteo: con clave de Google arranca en 3D; sin clave, o si el 3D falla, muestra el plano.
+ */
 export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
   const consulta = useLoteo(propiedadId);
   const config = useConfiguracion();
-  const [vista, setVista] = useState<Vista>("plano");
-  const [abierto3D, setAbierto3D] = useState(false); // una vez abierto queda montado (una sesión por visita)
+  const [eleccion, setEleccion] = useState<Vista | null>(null); // null: la vista por defecto
   const [error3D, setError3D] = useState(false);
+  const [pantallaCompleta, setPantallaCompleta] = useState(false);
   const [elegido, setElegido] = useState<string | null>(null);
   const [pedidoVerTodo, setPedidoVerTodo] = useState(0);
   const zonaMapa = useRef<HTMLDivElement>(null);
@@ -32,8 +34,13 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
 
   useEffect(() => {
     const alTeclado = (e: KeyboardEvent) => e.key === "Escape" && setElegido(null);
+    const alCambiarPantalla = () => setPantallaCompleta(document.fullscreenElement === zonaMapa.current);
     document.addEventListener("keydown", alTeclado);
-    return () => document.removeEventListener("keydown", alTeclado);
+    document.addEventListener("fullscreenchange", alCambiarPantalla);
+    return () => {
+      document.removeEventListener("keydown", alTeclado);
+      document.removeEventListener("fullscreenchange", alCambiarPantalla);
+    };
   }, []);
 
   if (consulta.isPending) return <p role="status">Cargando el plano del loteo…</p>;
@@ -50,6 +57,10 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
 
   const clave = config?.googleMapsKey ?? "";
   const hay3D = clave !== "" && !error3D;
+  const vista: Vista = hay3D ? (eleccion ?? "3d") : "plano";
+  // El 3D se crea una sola vez por visita (cada creación es una sesión de Google) y después solo se oculta.
+  const abierto3D = hay3D && (vista === "3d" || eleccion !== null);
+  const puedePantallaCompleta = typeof document !== "undefined" && document.fullscreenEnabled === true;
 
   function verTodo() {
     setElegido(null);
@@ -59,47 +70,42 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
     setElegido(id);
     zonaMapa.current?.scrollIntoView({ block: "start" });
   }
+  function alternarPantallaCompleta() {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void zonaMapa.current?.requestFullscreen();
+  }
 
   return (
     <div className={estilos.bloque}>
-      <div className={estilos.barra}>
-        {vista === "plano" ? (
-          hay3D && (
-            <>
-              <Boton
-                onClick={() => {
-                  setAbierto3D(true);
-                  setVista("3d");
-                }}
-                aria-describedby="nota-3d"
-              >
-                Ver mapa 3D
-              </Boton>
-              <span id="nota-3d" className={estilos.nota}>
-                Recorré el loteo sobre fotos 3D del terreno real.
-              </span>
-            </>
-          )
-        ) : (
-          <Boton variante="secundario" onClick={() => setVista("plano")}>
-            Ver plano
-          </Boton>
-        )}
-        {error3D && (
-          <span className={estilos.nota} role="status">
-            El mapa 3D no está disponible ahora. Te mostramos el plano.
-          </span>
-        )}
-        {import.meta.env.DEV && config && clave === "" && (
-          <span className={estilos.nota}>
-            Desarrollo: para el mapa 3D falta la clave de Google en public/config.js (ver docs/MAPA-3D.md).
-          </span>
-        )}
-      </div>
+      <div ref={zonaMapa} className={`${estilos.mapa} ${pantallaCompleta ? estilos.completa : ""}`}>
+        <div className={`${estilos.superior} ${vista === "3d" ? estilos.sobreFoto : ""}`}>
+          <div className={estilos.rotulo}>
+            <p className={estilos.nombre}>{datos.loteo.nombre}</p>
+            <p className={estilos.lugar}>
+              {datos.loteo.localidad} · {conteo.disponible} lotes disponibles
+            </p>
+          </div>
+          <div className={estilos.controles}>
+            {hay3D && (
+              <div className={estilos.selector} role="group" aria-label="Vista del loteo">
+                <button type="button" aria-pressed={vista === "3d"} onClick={() => setEleccion("3d")}>
+                  3D
+                </button>
+                <button type="button" aria-pressed={vista === "plano"} onClick={() => setEleccion("plano")}>
+                  Plano
+                </button>
+              </div>
+            )}
+            {puedePantallaCompleta && (
+              <button type="button" className={estilos.completar} onClick={alternarPantallaCompleta}>
+                {pantallaCompleta ? "Salir de pantalla completa" : "Pantalla completa"}
+              </button>
+            )}
+          </div>
+        </div>
 
-      <div ref={zonaMapa} className={estilos.mapa}>
         {vista === "plano" && <Plano2D lotes={datos.features} elegido={elegido} onElegir={setElegido} />}
-        {abierto3D && hay3D && (
+        {abierto3D && (
           <VistaMapa3D
             clave={clave}
             loteo={datos.loteo}
@@ -111,7 +117,6 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
             onError={(error) => {
               if (import.meta.env.DEV) console.warn("Mapa 3D no disponible:", error);
               setError3D(true);
-              setVista("plano");
             }}
           />
         )}
@@ -129,8 +134,18 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
         )}
       </div>
 
-      <h3 className={estilos.subtitulo}>Lotes</h3>
-      <TablaLotes lotes={lotes} conteo={conteo} elegido={elegido} onVer={verLoteDesdeTabla} />
+      {(error3D || (import.meta.env.DEV && config && clave === "")) && (
+        <p className={`contenedor ${estilos.nota}`} role="status">
+          {error3D
+            ? "El mapa 3D no está disponible ahora. Te mostramos el plano."
+            : "Desarrollo: para el mapa 3D falta la clave de Google en public/config.js (ver docs/MAPA-3D.md)."}
+        </p>
+      )}
+
+      <div className="contenedor">
+        <h3 className={estilos.subtitulo}>Lotes</h3>
+        <TablaLotes lotes={lotes} conteo={conteo} elegido={elegido} onVer={verLoteDesdeTabla} />
+      </div>
     </div>
   );
 }

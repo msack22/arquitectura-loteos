@@ -118,10 +118,6 @@
 .seccionAncha {
   padding-top: 48px;
 }
-.ayuda {
-  margin: -4px 0 16px;
-  color: var(--texto-suave);
-}
 .otras {
   padding-bottom: 80px;
 }
@@ -149,4 +145,15 @@
     position: static;
     order: 1;
   }
+}
+.portadaLoteo {
+  margin-bottom: 48px;
+}
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
