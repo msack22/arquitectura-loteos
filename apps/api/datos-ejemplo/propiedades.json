@@ -2,19 +2,19 @@
   {
     "id": 1,
     "slug": "loteo-de-ejemplo",
-    "titulo": "Loteo de ejemplo – 24 lotes con plano interactivo",
+    "titulo": "Loteo de ejemplo – 98 lotes con plano interactivo",
     "operacion": "loteo",
     "tipo": "terreno",
     "estado": "disponible",
     "localidad": "Gualeguaychú",
-    "barrio": "Acceso Sur",
+    "barrio": "Oeste",
     "precio": {
       "monto": 19500,
       "moneda": "USD"
     },
-    "superficie_terreno_m2": 800,
+    "superficie_terreno_m2": 500,
     "servicios": ["agua", "luz", "ripio"],
-    "descripcion": "Loteo de ejemplo para probar el sitio: 2 manzanas con 12 lotes de 20 × 40 m cada una.\n\nElegí un lote en el plano o en el mapa 3D para ver su superficie, el precio y consultarnos por WhatsApp.\n\nLos datos de este loteo son ficticios.",
+    "descripcion": "Loteo de ejemplo para probar el sitio: 6 manzanas con 98 lotes de unos 15 × 33 m (alrededor de 500 m²).\n\nElegí un lote en el plano o en el mapa 3D para ver su superficie, el precio y consultarnos por WhatsApp.\n\nLos datos de este loteo son ficticios.",
     "fotos": [
       {
         "url": "/marca/loteos.jpg",
@@ -26,8 +26,8 @@
       }
     ],
     "ubicacion": {
-      "lat": -33.0277,
-      "lon": -58.5751
+      "lat": -33.01307,
+      "lon": -58.57272
     },
     "destacada": true
   },
@@ -41,10 +41,10 @@
     "localidad": "Gualeguaychú",
     "barrio": "Urquiza al Oeste",
     "precio": {
-      "monto": 42000,
+      "monto": 28000,
       "moneda": "USD"
     },
-    "superficie_terreno_m2": 640,
+    "superficie_terreno_m2": 400,
     "servicios": ["agua", "luz", "gas", "ripio"],
     "descripcion": "Lotes destinados a vivienda familiar en un entorno arbolado dentro del ejido urbano.\n\nElegí un lote en el plano o en el mapa 3D para ver su superficie, el precio y consultarnos.\n\nDatos ficticios para probar un segundo loteo.",
     "fotos": [
@@ -54,8 +54,8 @@
       }
     ],
     "ubicacion": {
-      "lat": -33.0105,
-      "lon": -58.5402
+      "lat": -33.01547,
+      "lon": -58.57327
     }
   },
   {

@@ -38,7 +38,7 @@ sin salir del cupo gratis, y cómo pasar el plano del agrimensor a GeoJSON: [doc
 |---|---|
 | `npm test` | Pruebas de todos los paquetes |
 | `npm run lint` / `npm run typecheck` | Revisión de código y tipos |
-| `npm run lotes` | Genera el loteo de ejemplo (`apps/api/datos-ejemplo/loteos/1.geojson`) |
+| `npm run lotes` | Genera los loteos de ejemplo (`apps/api/datos-ejemplo/loteos/`) sobre manzanas reales de `scripts/manzanas-ejemplo.json` |
 | `npm run validar-lotes` | Valida el GeoJSON de lotes antes de publicarlo |
 
 Documentación: [arquitectura](docs/ARQUITECTURA.md) · [seguridad](docs/SEGURIDAD.md) · [mapa 3D](docs/MAPA-3D.md).

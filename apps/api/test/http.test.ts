@@ -131,7 +131,7 @@ describe("loteos", () => {
     const res = await app.inject({ url: `/api/loteos/${LOTEO}` });
     expect(res.statusCode).toBe(200);
     const loteo = LoteoGeoJSONSchema.parse(res.json());
-    expect(loteo.features).toHaveLength(24);
+    expect(loteo.features).toHaveLength(98);
     expect(res.body).not.toContain("reserva_vence_el");
     expect(res.headers["cache-control"]).toBe("no-store");
     expect((await app.inject({ url: "/api/loteos/5" })).statusCode).toBe(404);
@@ -238,7 +238,7 @@ describe("loteos", () => {
       headers: cabeceras,
       payload: conTodoDisponible,
     });
-    expect(res.json()).toEqual({ nuevos: 0, actualizados: 24, borrados: 0 });
+    expect(res.json()).toEqual({ nuevos: 0, actualizados: archivo.features.length, borrados: 0 });
     const publico = LoteoGeoJSONSchema.parse((await app.inject({ url: `/api/loteos/${LOTEO}` })).json());
     expect(publico.features.filter((f) => f.properties.estado === "vendido")).toHaveLength(vendidos);
 

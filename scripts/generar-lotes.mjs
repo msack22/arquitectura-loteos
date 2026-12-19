@@ -1,78 +1,98 @@
-// Genera apps/api/datos-ejemplo/loteos/1.geojson: 2 manzanas × 12 lotes de 20 × 40 m con una calle de 14 m en el medio.
-// Datos ficticios para probar el mapa. El loteo real se carga desde el plano del agrimensor (ver docs/MAPA-3D.md).
+// Genera los loteos de ejemplo (apps/api/datos-ejemplo/loteos/*.geojson) partiendo manzanas reales en lotes.
+// Las manzanas salen de scripts/manzanas-ejemplo.json: sus esquinas se tomaron sobre la vista aérea, así los lotes
+// quedan alineados con las calles y sobre terreno vacío. Los lotes, precios y estados son ficticios.
+// El loteo real se carga desde el plano del agrimensor (ver docs/MAPA-3D.md).
 //
-// Uso: node scripts/generar-lotes.mjs [--lat=-33.0285] [--lon=-58.5755] [--nombre "Loteo de ejemplo"]
-//        [--salida apps/api/datos-ejemplo/loteos/1.geojson]
-import { mkdirSync, writeFileSync } from "node:fs";
+// Uso: node scripts/generar-lotes.mjs [--manzanas scripts/manzanas-ejemplo.json]
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const { values } = parseArgs({
-  options: {
-    lat: { type: "string", default: "-33.0285" }, // afueras de Gualeguaychú (esquina sudoeste del loteo)
-    lon: { type: "string", default: "-58.5755" },
-    nombre: { type: "string", default: "Loteo de ejemplo" },
-    salida: { type: "string" },
-  },
+  options: { manzanas: { type: "string", default: resolve(RAIZ, "scripts/manzanas-ejemplo.json") } },
 });
-const lat0 = Number(values.lat);
-const lon0 = Number(values.lon);
-if (!Number.isFinite(lat0) || !Number.isFinite(lon0) || Math.abs(lat0) > 90 || Math.abs(lon0) > 180) {
-  throw new Error("Coordenadas inválidas");
-}
+const { loteos } = JSON.parse(readFileSync(values.manzanas, "utf8"));
 
-const FRENTE = 20;
-const FONDO = 40;
-const CALLE = 14;
-const LOTES_POR_FILA = 6;
-const M_POR_GRADO_LAT = 111_320;
-const mPorGradoLon = M_POR_GRADO_LAT * Math.cos((lat0 * Math.PI) / 180);
-const redondear = (n) => Math.round(n * 1e7) / 1e7;
-const punto = (x, y) => [redondear(lon0 + x / mPorGradoLon), redondear(lat0 + y / M_POR_GRADO_LAT)];
+const M_POR_GRADO_LAT = 110_950; // a la latitud de Gualeguaychú
+const M_POR_GRADO_LON = 93_400;
+const ANCHO_MINIMO_DOBLE_FILA = 45; // manzanas más angostas llevan una sola fila de lotes
+const ALTURA_TERRENO_M = 45; // altura del terreno sobre el elipsoide en la zona
 
-// Estados variados para ver los tres colores en el mapa.
-const ESTADOS = "DDVRDDVDDRDD" + "DVDDRDDDVDDD";
+// Estados variados para ver los tres colores en el mapa (D disponible, R reservado, V vendido).
+const ESTADOS = "DDVDDRDDDVDRDDDVDDRDV";
 const ESTADO = { D: "disponible", R: "reservado", V: "vendido" };
 
-const features = [];
-for (let manzana = 1; manzana <= 2; manzana++) {
-  const y0 = (manzana - 1) * (2 * FONDO + CALLE); // la manzana 2 queda al norte, cruzando la calle
-  for (let i = 0; i < 2 * LOTES_POR_FILA; i++) {
-    const fila = Math.floor(i / LOTES_POR_FILA); // 0: fila sur, 1: fila norte
-    const col = i % LOTES_POR_FILA;
-    const x = col * FRENTE;
-    const y = y0 + fila * FONDO;
-    const numero = i + 1;
-    const esquina = col === 0 || col === LOTES_POR_FILA - 1;
-    features.push({
-      type: "Feature",
-      geometry: {
-        type: "Polygon",
-        coordinates: [
-          [punto(x, y), punto(x + FRENTE, y), punto(x + FRENTE, y + FONDO), punto(x, y + FONDO), punto(x, y)],
-        ],
-      },
-      properties: {
-        id: `M${manzana}-L${String(numero).padStart(2, "0")}`,
-        manzana: String(manzana),
-        lote: numero,
-        superficie_m2: FRENTE * FONDO,
-        precio_usd: esquina ? 22_500 : 19_500,
-        estado: ESTADO[ESTADOS[(manzana - 1) * 12 + i]],
-      },
-    });
-  }
+const mezclar = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+// u recorre de oeste a este y v de norte a sur; interpolación bilineal entre las cuatro esquinas.
+const punto = ([no, ne, se, so], u, v) => mezclar(mezclar(no, ne, u), mezclar(so, se, u), v);
+const distancia = (a, b) => Math.hypot((a[0] - b[0]) * M_POR_GRADO_LAT, (a[1] - b[1]) * M_POR_GRADO_LON);
+const superficie = (puntos) => {
+  let s = 0;
+  puntos.forEach((a, i) => {
+    const b = puntos[(i + 1) % puntos.length];
+    s += a[1] * M_POR_GRADO_LON * b[0] * M_POR_GRADO_LAT - b[1] * M_POR_GRADO_LON * a[0] * M_POR_GRADO_LAT;
+  });
+  return Math.round(Math.abs(s / 2));
+};
+const redondear = (n) => Math.round(n * 1e7) / 1e7;
+
+function generar({ nombre, usd_m2, vendidos = [], manzanas }) {
+  const features = [];
+  manzanas.forEach(({ esquinas, frente_m }, indice) => {
+    const [no, ne, se, so] = esquinas;
+    const largo = (distancia(no, so) + distancia(ne, se)) / 2;
+    const ancho = (distancia(no, ne) + distancia(so, se)) / 2;
+    const filas = ancho >= ANCHO_MINIMO_DOBLE_FILA ? 2 : 1;
+    const porFila = Math.max(2, Math.round(largo / frente_m));
+    let numero = 0;
+    for (let fila = 0; fila < filas; fila++) {
+      for (let i = 0; i < porFila; i++) {
+        const [u0, u1, v0, v1] = [fila / filas, (fila + 1) / filas, i / porFila, (i + 1) / porFila];
+        const puntos = [
+          punto(esquinas, u0, v0),
+          punto(esquinas, u1, v0),
+          punto(esquinas, u1, v1),
+          punto(esquinas, u0, v1),
+        ];
+        numero++;
+        const id = `M${indice + 1}-L${String(numero).padStart(2, "0")}`;
+        const m2 = superficie(puntos);
+        const esquina = i === 0 || i === porFila - 1;
+        features.push({
+          type: "Feature",
+          geometry: {
+            type: "Polygon",
+            coordinates: [[...puntos, puntos[0]].map(([lat, lon]) => [redondear(lon), redondear(lat)])],
+          },
+          properties: {
+            id,
+            manzana: String(indice + 1),
+            lote: numero,
+            superficie_m2: m2,
+            precio_usd: Math.round((m2 * usd_m2 * (esquina ? 1.1 : 1)) / 500) * 500,
+            // Los lotes con una casa ya construida en la vista aérea figuran vendidos.
+            estado: vendidos.includes(id) ? "vendido" : ESTADO[ESTADOS[features.length % ESTADOS.length]],
+          },
+        });
+      }
+    }
+  });
+  return {
+    type: "FeatureCollection",
+    loteo: { nombre, localidad: "Gualeguaychú, Entre Ríos", altura_referencia_m: ALTURA_TERRENO_M },
+    features,
+  };
 }
 
-const loteo = {
-  type: "FeatureCollection",
-  loteo: { nombre: values.nombre, localidad: "Gualeguaychú, Entre Ríos", altura_referencia_m: 30 },
-  features,
-};
-const destino = values.salida
-  ? resolve(values.salida)
-  : fileURLToPath(new URL("../apps/api/datos-ejemplo/loteos/1.geojson", import.meta.url));
-mkdirSync(dirname(destino), { recursive: true });
-writeFileSync(destino, JSON.stringify(loteo, null, 1) + "\n");
-console.log(`${features.length} lotes escritos en ${destino}`);
+for (const datos of loteos) {
+  const destino = resolve(RAIZ, datos.salida);
+  const loteo = generar(datos);
+  mkdirSync(dirname(destino), { recursive: true });
+  writeFileSync(destino, JSON.stringify(loteo, null, 1) + "\n");
+  const precios = loteo.features.map((f) => f.properties.precio_usd);
+  console.log(
+    `${loteo.features.length} lotes escritos en ${datos.salida} (desde US$ ${Math.min(...precios)})`,
+  );
+}

@@ -91,10 +91,10 @@ plano**) con un GeoJSON. Para armarlo desde el plano de mensura:
 7. **Datos del loteo.** Abrí el archivo y, debajo de `"type": "FeatureCollection",`, agregá:
 
    ```json
-   "loteo": { "nombre": "Nombre del loteo", "localidad": "Gualeguaychú, Entre Ríos", "altura_referencia_m": 30 },
+   "loteo": { "nombre": "Nombre del loteo", "localidad": "Gualeguaychú, Entre Ríos", "altura_referencia_m": 45 },
    ```
 
-   `altura_referencia_m` es la altura aproximada del terreno sobre el elipsoide. En Gualeguaychú ronda los 30 m y
+   `altura_referencia_m` es la altura aproximada del terreno sobre el elipsoide. En Gualeguaychú ronda los 30 a 50 m (en la zona oeste, unos 45 m) y
    sirve para apuntar la cámara del 3D. Si al volar a un lote la cámara queda muy alta o muy baja, ajustala.
 8. **Validar e importar.** Corré `npm run validar-lotes -- ruta/al/archivo.geojson` y después importalo desde el
    panel. El validador (y el panel, que hace la misma revisión) marca:
@@ -108,7 +108,7 @@ reserva que se cargaron en el panel; solo cambian la forma, la manzana, el núme
 en el archivo se borra si está disponible; si está reservado o vendido, la importación se rechaza para no perderlo. Un
 lote nuevo que llega como `reservado` queda reservado 30 días.
 
-Para volver a generar el loteo de ejemplo (`apps/api/datos-ejemplo/loteos/1.geojson`) en otro lugar: `npm run lotes -- --lat=-33.03 --lon=-58.57` (con `=`, porque las coordenadas son negativas).
+Los loteos de ejemplo (`apps/api/datos-ejemplo/loteos/1.geojson` y `2.geojson`) se generan con `npm run lotes`: el script parte en lotes las manzanas de `scripts/manzanas-ejemplo.json`, cuyas esquinas se tomaron de manzanas vacías reales en la vista aérea, para que en el 3D los lotes queden alineados con las calles y no encima de casas. Los lotes, precios y estados son ficticios. Para moverlos a otro lugar, cambiá las esquinas (en orden noroeste, noreste, sudeste, sudoeste) y volvé a correrlo.
 
 ## 4. Actualizar la versión de Cesium
 
