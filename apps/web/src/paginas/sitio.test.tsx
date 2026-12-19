@@ -129,7 +129,7 @@ describe("ficha de propiedad", () => {
 
   it("cada loteo tiene su propio plano interactivo", async () => {
     ficha("/propiedad/2-solares-de-ejemplo-con-arboleda");
-    expect(await screen.findByRole("heading", { name: "Plano del loteo" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Plano del loteo" })).toBeInTheDocument();
     expect(await screen.findByRole("group", { name: /Plano del loteo/ })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Lotes del loteo" })).toBeInTheDocument();
   });

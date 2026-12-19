@@ -50,6 +50,13 @@ export function Propiedad() {
       <title>{`${propiedad.titulo} | Estudios Asociados`}</title>
       <meta name="description" content={descripcion[0]?.slice(0, 160) ?? propiedad.titulo} />
 
+      {/* En un loteo, el mapa 3D a todo el ancho es la portada de la ficha. */}
+      {propiedad.operacion === "loteo" && (
+        <section className={estilos.portadaLoteo} aria-label="Plano del loteo">
+          <MapaLoteo propiedadId={propiedad.id} />
+        </section>
+      )}
+
       <div className={`contenedor ${estilos.cabecera}`}>
         <nav aria-label="Ruta de navegación" className={estilos.migas}>
           <Link to="/">Inicio</Link> <span aria-hidden="true">/</span>{" "}
@@ -63,16 +70,6 @@ export function Propiedad() {
         <h1 className={estilos.titulo}>{propiedad.titulo}</h1>
         <p className={estilos.ubicacion}>{ubicacionTexto(propiedad)}</p>
       </div>
-
-      {/* En un loteo, el mapa 3D a todo el ancho es la portada de la ficha. */}
-      {propiedad.operacion === "loteo" && (
-        <section className={estilos.portadaLoteo} aria-labelledby="titulo-plano">
-          <h2 id="titulo-plano" className={estilos.oculto}>
-            Plano del loteo
-          </h2>
-          <MapaLoteo propiedadId={propiedad.id} />
-        </section>
-      )}
 
       <div className={`contenedor ${estilos.cuerpo}`}>
         <div className={estilos.principal}>

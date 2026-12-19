@@ -142,10 +142,10 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
         </p>
       )}
 
-      <div className="contenedor">
-        <h3 className={estilos.subtitulo}>Lotes</h3>
+      <details className={`contenedor ${estilos.lista}`}>
+        <summary>Ver la lista de los {lotes.length} lotes</summary>
         <TablaLotes lotes={lotes} conteo={conteo} elegido={elegido} onVer={verLoteDesdeTabla} />
-      </div>
+      </details>
     </div>
   );
 }

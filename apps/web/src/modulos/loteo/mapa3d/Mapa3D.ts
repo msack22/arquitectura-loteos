@@ -40,7 +40,7 @@ const BORDE_ELEGIDO = 3.5;
 /** Vista regional del comienzo: la ciudad entera, con el marcador del loteo. */
 const ALTURA_REGIONAL_M = 5500;
 const ALEJAMIENTO_REGIONAL_M = 6500;
-const ESPERA_REGIONAL_MS = 2200;
+const ESPERA_REGIONAL_MS = 3500;
 const DURACION_BAJADA_S = 6.5;
 /** Giro lento alrededor del loteo mientras nadie toca el mapa. */
 const GIRO_GRADOS_POR_S = 1.6;
