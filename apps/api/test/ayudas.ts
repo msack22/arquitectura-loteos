@@ -1,3 +1,8 @@
+import {
+  LibroObraEnMemoria,
+  PendientesEnMemoria,
+  VisitasEnMemoria,
+} from "../src/modulos/seguimiento/infraestructura/repositorios.ts";
 import { CABECERA_CSRF, type Rol } from "@asociados/shared";
 import { construirApp } from "../src/app.ts";
 import { relojFijo } from "../src/compartido/reloj.ts";
@@ -62,6 +67,9 @@ export async function crearAppDePrueba() {
     plantillasTramite: new PlantillasTramiteEnMemoria(),
     tramites: new TramitesEnMemoria(),
     planos: new PlanosEnMemoria(),
+    visitas: new VisitasEnMemoria(),
+    libroObra: new LibroObraEnMemoria(),
+    pendientes: new PendientesEnMemoria(),
   };
   for (const rol of ["admin", "arquitectura", "ventas", "cliente"] as Rol[]) {
     await repositorios.usuarios.crear({

@@ -30,6 +30,19 @@ import { PresupuestosEnMemoria } from "../src/modulos/presupuestos/infraestructu
 import { PresupuestosPostgres } from "../src/modulos/presupuestos/infraestructura/postgres.ts";
 import { PlanosEnMemoria, PlanosPostgres } from "../src/modulos/planos/infraestructura/repositorios.ts";
 import type { PlanoGuardado } from "../src/modulos/planos/dominio/plano.ts";
+import type {
+  AsientoSinNumero,
+  PendienteGuardado,
+  VisitaGuardada,
+} from "../src/modulos/seguimiento/dominio/seguimiento.ts";
+import {
+  LibroObraEnMemoria,
+  LibroObraPostgres,
+  PendientesEnMemoria,
+  PendientesPostgres,
+  VisitasEnMemoria,
+  VisitasPostgres,
+} from "../src/modulos/seguimiento/infraestructura/repositorios.ts";
 import type { TramiteGuardado } from "../src/modulos/tramites/dominio/tramite.ts";
 import {
   PlantillasTramiteEnMemoria,
@@ -683,6 +696,95 @@ function contrato(nombre: string, crear: () => Promise<Repositorios>) {
       expect((await r.planos.listarDeProyecto(proyectoId)).map((x) => x.id)).toEqual([id]);
       expect(await r.planos.listarDeProyecto(99999)).toEqual([]);
     });
+
+    it("visitas: guardan ubicación y fotos, se ordenan de la más nueva a la más vieja", async () => {
+      const proyectoId = await proyectoNuevo();
+      const base: Omit<VisitaGuardada, "id"> = {
+        proyecto_id: proyectoId,
+        revision: 1,
+        fecha: "2026-12-01",
+        observaciones: "Hormigonado de platea",
+        ubicacion: { lat: -33.01, lon: -58.57, precision_m: 12 },
+        fotos: [{ archivo: "0b6f3d4e-7a1c-4c2e-9f3a-123456789abc.jpg", nota: "Armadura" }],
+        visible_cliente: true,
+        cargada_por: "Persona",
+        cargada_el: "2026-12-01T12:00:00.000Z",
+      };
+      const vieja = await r.visitas.crear(base);
+      const nueva = await r.visitas.crear({ ...base, fecha: "2026-12-05", ubicacion: null, fotos: [] });
+      expect(await r.visitas.obtener(vieja)).toEqual({ ...base, id: vieja });
+      expect((await r.visitas.listarDeProyecto(proyectoId)).map((v) => v.id)).toEqual([nueva, vieja]);
+      const editada = {
+        ...base,
+        id: vieja,
+        revision: 2,
+        observaciones: "Platea lista",
+        visible_cliente: false,
+      };
+      expect(await r.visitas.guardar(2, editada)).toBe(false);
+      expect(await r.visitas.guardar(1, editada)).toBe(true);
+      expect(await r.visitas.obtener(vieja)).toEqual(editada);
+      expect(await r.visitas.borrar(vieja, 1)).toBe(false);
+      expect(await r.visitas.borrar(vieja, 2)).toBe(true);
+      expect(await r.visitas.obtener(vieja)).toBeNull();
+    });
+
+    it("libro de obra: numera por proyecto y tipo, y anula una sola vez", async () => {
+      const proyectoId = await proyectoNuevo();
+      const otro = await proyectoNuevo();
+      const asiento = (tipo: AsientoSinNumero["tipo"], proyecto = proyectoId): AsientoSinNumero => ({
+        proyecto_id: proyecto,
+        tipo,
+        fecha: "2026-12-02",
+        asunto: "Replanteo",
+        texto: "Se replantea el eje 3.",
+        emitido_por: "Persona",
+        emitido_el: "2026-12-02T12:00:00.000Z",
+        anulacion: null,
+      });
+      expect((await r.libroObra.crear(asiento("orden_servicio"))).numero).toBe(1);
+      expect((await r.libroObra.crear(asiento("orden_servicio"))).numero).toBe(2);
+      expect((await r.libroObra.crear(asiento("nota_pedido"))).numero).toBe(1);
+      expect((await r.libroObra.crear(asiento("orden_servicio", otro))).numero).toBe(1);
+      const { id } = await r.libroObra.crear(asiento("nota_pedido"));
+      const leido = (await r.libroObra.obtener(id))!;
+      expect(leido).toEqual({ ...asiento("nota_pedido"), id, numero: 2 });
+      expect((await r.libroObra.listarDeProyecto(proyectoId)).map((a) => `${a.tipo}:${a.numero}`)).toEqual([
+        "nota_pedido:1",
+        "nota_pedido:2",
+        "orden_servicio:1",
+        "orden_servicio:2",
+      ]);
+      const anulado = {
+        ...leido,
+        anulacion: { por: "Persona", el: "2026-12-03T12:00:00.000Z", motivo: "Duplicada" },
+      };
+      expect(await r.libroObra.anular(anulado)).toBe(true);
+      expect(await r.libroObra.anular(anulado)).toBe(false);
+      expect(await r.libroObra.obtener(id)).toEqual(anulado);
+    });
+
+    it("pendientes: guardan responsable, vencimiento y quién lo resolvió", async () => {
+      const proyectoId = await proyectoNuevo();
+      const p: Omit<PendienteGuardado, "id"> = {
+        proyecto_id: proyectoId,
+        revision: 1,
+        texto: "Pedir medidor de luz",
+        responsable: "Cliente",
+        vence_el: "2026-12-20",
+        hecho: null,
+        creado_por: "Persona",
+        creado_el: "2026-12-01T12:00:00.000Z",
+      };
+      const id = await r.pendientes.crear(p);
+      expect(await r.pendientes.obtener(id)).toEqual({ ...p, id });
+      const hecho = { ...p, id, revision: 2, hecho: { el: "2026-12-04", por: "Persona" } };
+      expect(await r.pendientes.guardar(1, hecho)).toBe(true);
+      expect(await r.pendientes.guardar(1, hecho)).toBe(false);
+      expect(await r.pendientes.listarDeProyecto(proyectoId)).toEqual([hecho]);
+      expect(await r.pendientes.borrar(id, 2)).toBe(true);
+      expect(await r.pendientes.listarDeProyecto(proyectoId)).toEqual([]);
+    });
   });
 }
 
@@ -702,6 +804,9 @@ contrato("memoria", async () => ({
   plantillasTramite: new PlantillasTramiteEnMemoria(),
   tramites: new TramitesEnMemoria(),
   planos: new PlanosEnMemoria(),
+  visitas: new VisitasEnMemoria(),
+  libroObra: new LibroObraEnMemoria(),
+  pendientes: new PendientesEnMemoria(),
 }));
 
 describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
@@ -716,7 +821,8 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
     await pool.query(
       `TRUNCATE usuarios, sesiones, propiedades, loteos, lotes, historial_lotes, consultas, contactos, proyectos,
        etapas_proyecto, cobros_honorarios, hitos_proyecto, indices, tipos_cambio, presupuestos,
-       presupuesto_versiones, gastos, certificados, plantillas_tramite, tramites, planos RESTART IDENTITY CASCADE`,
+       presupuesto_versiones, gastos, certificados, plantillas_tramite, tramites, planos, visitas, asientos_obra,
+       pendientes RESTART IDENTITY CASCADE`,
     );
     return {
       usuarios: new UsuariosPostgres(pool),
@@ -734,6 +840,9 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
       plantillasTramite: new PlantillasTramitePostgres(pool),
       tramites: new TramitesPostgres(pool),
       planos: new PlanosPostgres(pool),
+      visitas: new VisitasPostgres(pool),
+      libroObra: new LibroObraPostgres(pool),
+      pendientes: new PendientesPostgres(pool),
     };
   });
 

@@ -23,6 +23,12 @@ import type {
   GuardarTramite,
 } from "./modulos/tramites/aplicacion/casosDeUso.ts";
 import type { GuardarContacto } from "./modulos/contactos/aplicacion/casosDeUso.ts";
+import type {
+  CrearPendiente,
+  EmitirAsiento,
+  MarcarPendiente,
+  RegistrarVisita,
+} from "./modulos/seguimiento/aplicacion/casosDeUso.ts";
 import type { ImportarPlano } from "./modulos/loteos/aplicacion/casosDeUso.ts";
 import type { RepositorioPropiedades } from "./modulos/propiedades/aplicacion/puertos.ts";
 import type {
@@ -444,4 +450,69 @@ export async function cargarTramitesYPlanosEjemplo(
     archivo: await subir("Estructura", 1),
     nota: null,
   });
+}
+
+/** Sprint 8: visitas, libro de obra y pendientes del proyecto de ejemplo (sin fotos: las sube el equipo). */
+export async function cargarSeguimientoEjemplo(
+  casos: {
+    registrarVisita: RegistrarVisita;
+    emitirAsiento: EmitirAsiento;
+    crearPendiente: CrearPendiente;
+    marcarPendiente: MarcarPendiente;
+  },
+  hoy: string,
+) {
+  const proyectoId = 1;
+  const dia = (n: number) => sumarDias(hoy, n);
+  const visita = (dias: number, observaciones: string, visible_cliente = true) =>
+    casos.registrarVisita.ejecutar(SISTEMA, proyectoId, {
+      fecha: dia(dias),
+      observaciones,
+      ubicacion: null,
+      fotos: [],
+      visible_cliente,
+    });
+  await visita(
+    -21,
+    "Replanteo y excavación de bases terminados. Suelo firme a 1,20 m, como indicaba el estudio.",
+  );
+  await visita(-9, "Hormigonado de platea. Se tomaron probetas. Curado con riego dos veces por día.");
+  await visita(
+    -2,
+    "Mampostería de planta baja al 60 %. Revisar el vano de la ventana del dormitorio 2.",
+    false,
+  );
+
+  const asiento = (tipo: "orden_servicio" | "nota_pedido", dias: number, asunto: string, texto: string) =>
+    casos.emitirAsiento.ejecutar(SISTEMA, proyectoId, { tipo, fecha: dia(dias), asunto, texto });
+  await asiento(
+    "orden_servicio",
+    -20,
+    "Inicio de obra",
+    "Se autoriza el inicio de los trabajos según plano visado.",
+  );
+  await asiento(
+    "nota_pedido",
+    -12,
+    "Plano de detalle de escalera",
+    "Se solicita el detalle constructivo de la escalera.",
+  );
+  await asiento(
+    "orden_servicio",
+    -9,
+    "Curado de platea",
+    "Mantener el riego de la platea durante 7 días como mínimo.",
+  );
+
+  const pendiente = (texto: string, responsable: string | null, dias: number | null) =>
+    casos.crearPendiente.ejecutar(SISTEMA, proyectoId, {
+      texto,
+      responsable,
+      vence_el: dias === null ? null : dia(dias),
+    });
+  const medidor = await pendiente("Pedir el medidor de obra a la cooperativa", "Cliente", -5);
+  await casos.marcarPendiente.ejecutar(SISTEMA, medidor.id, { revision: medidor.revision, hecho: true });
+  await pendiente("Definir modelo de aberturas", "Cliente", 7);
+  await pendiente("Corregir vano de ventana del dormitorio 2", "Constructor", -1);
+  await pendiente("Elegir cerámicos de baños", null, null);
 }

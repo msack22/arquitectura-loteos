@@ -7,6 +7,7 @@ import {
   cargarPresupuestoEjemplo,
   cargarTramitesYPlanosEjemplo,
   cargarProyectoEjemplo,
+  cargarSeguimientoEjemplo,
 } from "./datosEjemplo.ts";
 import { join } from "node:path";
 import {
@@ -154,6 +155,38 @@ import type {
 } from "./modulos/tramites/aplicacion/puertos.ts";
 import { PlantillasTramiteEnMemoria, TramitesEnMemoria } from "./modulos/tramites/infraestructura/memoria.ts";
 import { PlantillasTramitePostgres, TramitesPostgres } from "./modulos/tramites/infraestructura/postgres.ts";
+import {
+  AnularAsiento,
+  BorrarPendiente,
+  BorrarVisita,
+  CrearPendiente,
+  EmitirAsiento,
+  GuardarPendiente,
+  GuardarVisita,
+  LibroDeObra,
+  MarcarPendiente,
+  PdfLibroDeObra,
+  PendientesDelProyecto,
+  RegistrarVisita,
+  VerVisita,
+  VisitasDelProyecto,
+} from "./modulos/seguimiento/aplicacion/casosDeUso.ts";
+import { FuenteSeguimiento } from "./modulos/seguimiento/aplicacion/fuente.ts";
+import type {
+  GeneradorPdfLibroObra,
+  RepositorioLibroObra,
+  RepositorioPendientes,
+  RepositorioVisitas,
+} from "./modulos/seguimiento/aplicacion/puertos.ts";
+import { PdfkitLibroObra } from "./modulos/seguimiento/infraestructura/pdfkit.ts";
+import {
+  LibroObraEnMemoria,
+  LibroObraPostgres,
+  PendientesEnMemoria,
+  PendientesPostgres,
+  VisitasEnMemoria,
+  VisitasPostgres,
+} from "./modulos/seguimiento/infraestructura/repositorios.ts";
 import { ConsultarSalud } from "./modulos/salud/aplicacion/consultarSalud.ts";
 import type { VerificadorBase } from "./modulos/salud/aplicacion/puertos.ts";
 import { VerificadorPostgres, VerificadorSinBase } from "./modulos/salud/infraestructura/verificadores.ts";
@@ -178,6 +211,9 @@ export interface Repositorios {
   plantillasTramite: RepositorioPlantillasTramite;
   tramites: RepositorioTramites;
   planos: RepositorioPlanos;
+  visitas: RepositorioVisitas;
+  libroObra: RepositorioLibroObra;
+  pendientes: RepositorioPendientes;
 }
 
 export interface Sustituciones {
@@ -191,6 +227,7 @@ export interface Sustituciones {
   almacenamientoObra?: Almacenamiento;
   pdf?: GeneradorPdf;
   pdfCertificado?: GeneradorPdfCertificado;
+  pdfLibroObra?: GeneradorPdfLibroObra;
 }
 
 export function crearContenedor(config: Config, s: Sustituciones = {}) {
@@ -214,6 +251,9 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           plantillasTramite: new PlantillasTramitePostgres(pool),
           tramites: new TramitesPostgres(pool),
           planos: new PlanosPostgres(pool),
+          visitas: new VisitasPostgres(pool),
+          libroObra: new LibroObraPostgres(pool),
+          pendientes: new PendientesPostgres(pool),
         }
       : {
           usuarios: new UsuariosEnMemoria(),
@@ -231,6 +271,9 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           plantillasTramite: new PlantillasTramiteEnMemoria(),
           tramites: new TramitesEnMemoria(),
           planos: new PlanosEnMemoria(),
+          visitas: new VisitasEnMemoria(),
+          libroObra: new LibroObraEnMemoria(),
+          pendientes: new PendientesEnMemoria(),
         });
   const reloj = s.reloj ?? relojDelSistema;
   const hasher = s.hasher ?? new HasherArgon2();
@@ -309,6 +352,7 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     new FuenteCertificados(consultaPresupuestos, repos.certificados),
     new FuenteTramites(repos.tramites),
     new FuentePlanos(repos.planos),
+    new FuenteSeguimiento(repos.visitas, repos.libroObra, repos.pendientes),
   ];
   const casosContactos = { listar: new ListarContactos(contactos), guardar: new GuardarContacto(contactos) };
   const proyectos = {
@@ -396,6 +440,30 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     subirVersion: new SubirVersionPlano(dependenciasPlanos),
     cambiarEstado: new CambiarEstadoVersionPlano(dependenciasPlanos),
   };
+  const dependenciasSeguimiento = {
+    visitas: repos.visitas,
+    libro: repos.libroObra,
+    pendientes: repos.pendientes,
+    archivos: almacenamientoObra,
+    proyectos: datosProyecto,
+    reloj,
+  };
+  const seguimiento = {
+    visitas: new VisitasDelProyecto(dependenciasSeguimiento),
+    registrarVisita: new RegistrarVisita(dependenciasSeguimiento),
+    verVisita: new VerVisita(dependenciasSeguimiento),
+    guardarVisita: new GuardarVisita(dependenciasSeguimiento),
+    borrarVisita: new BorrarVisita(dependenciasSeguimiento),
+    libro: new LibroDeObra(dependenciasSeguimiento),
+    emitirAsiento: new EmitirAsiento(dependenciasSeguimiento),
+    anularAsiento: new AnularAsiento(dependenciasSeguimiento),
+    pdfLibro: new PdfLibroDeObra(dependenciasSeguimiento, s.pdfLibroObra ?? new PdfkitLibroObra()),
+    pendientes: new PendientesDelProyecto(dependenciasSeguimiento),
+    crearPendiente: new CrearPendiente(dependenciasSeguimiento),
+    guardarPendiente: new GuardarPendiente(dependenciasSeguimiento),
+    marcarPendiente: new MarcarPendiente(dependenciasSeguimiento),
+    borrarPendiente: new BorrarPendiente(dependenciasSeguimiento),
+  };
   const archivosObra = {
     subir: new SubirArchivoDeObra(almacenamientoObra),
     subirPlano: new SubirPlanoPdf(almacenamientoObra),
@@ -447,6 +515,7 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     obra,
     tramites,
     planos,
+    seguimiento,
 
     /** Sin base: carga los ejemplos y el usuario de desarrollo (si está en .env). */
     async preparar() {
@@ -471,6 +540,7 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
         },
         fechaEnArgentina(reloj.ahora()),
       );
+      await cargarSeguimientoEjemplo(seguimiento, fechaEnArgentina(reloj.ahora()));
       if (config.USUARIO_DESARROLLO_EMAIL && config.USUARIO_DESARROLLO_CONTRASENA) {
         await repos.usuarios.crear({
           email: config.USUARIO_DESARROLLO_EMAIL.toLowerCase(),
