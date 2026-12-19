@@ -31,6 +31,8 @@ import propio from "./Proyectos.module.css";
 
 const coeficiente = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
 const valorIndice = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 4 });
+const MES_CORTO = new Intl.DateTimeFormat("es-AR", { month: "short", year: "numeric", timeZone: "UTC" });
+const mesCorto = (periodo: string) => MES_CORTO.format(new Date(`${periodo}-01T00:00:00Z`));
 
 export function Contrato() {
   const id = Number(useParams().id);
@@ -88,6 +90,8 @@ export function Contrato() {
 
 function CuadroDeAjustes({ detalle }: { detalle: DetalleContrato }) {
   const { moneda, ajuste } = detalle.contrato.datos;
+  // Solo el primer tramo sin calcular dice qué índice falta: los siguientes dependen de ese.
+  const primeraFalta = detalle.tramos.find((t) => t.falta)?.numero;
   return (
     <section className={`${estilos.tarjeta} ${propio.seccion}`} aria-labelledby="titulo-ajustes">
       <h2 id="titulo-ajustes">Cuadro de ajustes</h2>
@@ -113,17 +117,21 @@ function CuadroDeAjustes({ detalle }: { detalle: DetalleContrato }) {
                   {t.numero === 0 ? (
                     "Inicial"
                   ) : t.indices ? (
-                    `${valorIndice.format(t.indices.desde.valor)} (${t.indices.desde.periodo}) → ${valorIndice.format(
-                      t.indices.hasta.valor,
-                    )} (${t.indices.hasta.periodo})`
-                  ) : t.falta ? (
+                    <>
+                      {valorIndice.format(t.indices.desde.valor)} →{" "}
+                      {valorIndice.format(t.indices.hasta.valor)}
+                      <div className={estilos.suave}>
+                        {mesCorto(t.indices.desde.periodo)} → {mesCorto(t.indices.hasta.periodo)}
+                      </div>
+                    </>
+                  ) : t.falta && t.numero === primeraFalta ? (
                     <span className={alq.falta}>
                       Falta el {t.falta.serie} de {nombreDelMes(t.falta.periodo)}
                     </span>
                   ) : ajuste.indice === "fijo" ? (
                     `+${ajuste.porcentaje} %`
                   ) : (
-                    "—"
+                    <span className={estilos.suave}>Después del anterior</span>
                   )}
                 </td>
                 <td className={estilos.numero}>{t.coeficiente ? coeficiente.format(t.coeficiente) : "—"}</td>
