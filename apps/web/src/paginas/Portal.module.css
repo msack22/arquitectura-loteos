@@ -1,0 +1,178 @@
+/* Portal del cliente: una sola columna, pensado para abrirlo desde el celular. */
+.pagina {
+  min-height: 100svh;
+  background: var(--fondo);
+  color: var(--texto);
+}
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 16px 8px;
+}
+.etiqueta {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 16px 48px;
+}
+.titulo h1 {
+  margin: 8px 0 4px;
+  font-size: clamp(1.5rem, 5vw, 2.1rem);
+}
+.titulo p {
+  margin: 2px 0;
+}
+.suave {
+  color: var(--texto-suave);
+}
+.tarjeta,
+.aviso {
+  padding: 18px 18px 20px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  background: var(--superficie);
+}
+.tarjeta h2,
+.aviso h1 {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+}
+
+/* Etapas */
+.etapas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.etapas li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.etapas li div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.punto {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  border: 2px solid var(--gris-400);
+  border-radius: 50%;
+}
+.etapas li[data-estado="en_curso"] .punto {
+  border-color: var(--marca);
+  background: var(--superficie);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--marca) 25%, transparent);
+}
+.etapas li[data-estado="terminada"] .punto {
+  border-color: var(--marca);
+  background: var(--marca);
+}
+
+/* Avance */
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+.barra progress {
+  flex: 1;
+  height: 14px;
+  accent-color: var(--marca);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lista li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--borde);
+}
+
+/* Visitas */
+.visitas {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.visitas h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.observaciones {
+  margin: 4px 0 8px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fotos li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+.fotos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--gris-100);
+}
+
+/* Pagos */
+.totales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.totales dt {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+.totales dd {
+  margin: 2px 0 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.pie {
+  font-size: 0.85rem;
+  text-align: center;
+}

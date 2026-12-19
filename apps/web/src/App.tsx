@@ -13,6 +13,7 @@ import { Propiedad } from "./paginas/Propiedad";
 import { QuienesSomos } from "./paginas/QuienesSomos";
 
 const RutasPanel = lazy(() => import("./panel/RutasPanel"));
+const Portal = lazy(() => import("./paginas/Portal"));
 
 /** Mismas URLs que el sitio actual, para no perder enlaces ni posicionamiento. */
 export function App() {
@@ -27,6 +28,15 @@ export function App() {
               element={
                 <Suspense fallback={<p role="status">Cargando el panel…</p>}>
                   <RutasPanel />
+                </Suspense>
+              }
+            />
+            {/* El portal del cliente va sin el encabezado del sitio: es una página privada de su obra. */}
+            <Route
+              path="portal/:token"
+              element={
+                <Suspense fallback={<p role="status">Cargando…</p>}>
+                  <Portal />
                 </Suspense>
               }
             />

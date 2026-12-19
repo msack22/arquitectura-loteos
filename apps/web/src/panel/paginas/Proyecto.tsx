@@ -35,6 +35,7 @@ import {
 } from "../../datos/proyectos";
 import { useSesion } from "../../datos/sesion";
 import { numero } from "../formularioPropiedad";
+import { PortalDelProyecto } from "../portal/PortalDelProyecto";
 import { PlanosDelProyecto } from "../planos/PlanosDelProyecto";
 import { PresupuestosDelProyecto } from "../presupuestos/PresupuestosDelProyecto";
 import {
@@ -138,6 +139,7 @@ export function Proyecto() {
           <TramitesDelProyecto proyectoId={p.id} />
           <PlanosDelProyecto proyectoId={p.id} />
           <LibroDeObra proyectoId={p.id} />
+          <PortalDelProyecto proyectoId={p.id} />
         </div>
         <LineaDeTiempo proyecto={p} />
       </div>

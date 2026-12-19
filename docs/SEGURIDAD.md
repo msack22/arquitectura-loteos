@@ -57,7 +57,14 @@ Ley 25.326 de Protección de Datos Personales (Argentina): se recolecta lo míni
   producción.
 - **Roles** (admin, arquitectura, ventas, cliente) verificados **en el caso de uso**, no solo en la ruta o en la pantalla.
 - Segundo factor (TOTP) para administradores antes de producción.
-- **Portal del cliente:** link con token al azar de 32 bytes, con vencimiento, revocable, solo lectura de su obra.
+- **Portal del cliente (Sprint 8):** enlace `/portal/<token>` con 32 bytes al azar (base64url), uno por proyecto,
+  solo lectura y sin cuenta. En la base se guarda solo el hash SHA-256 (migración `008_portal.sql`): el token se
+  muestra una única vez, al generarlo. Generar otro reemplaza al anterior y "Desactivar" lo revoca; no vence solo
+  (dura lo que dure la obra). Un token mal formado, inventado o revocado da el mismo 404. Muestra datos del proyecto,
+  etapas, certificados emitidos o cobrados (los borradores no), cobros de honorarios sin notas ni quién los cargó, y
+  solo las visitas marcadas "Mostrar en el portal del cliente"; sus fotos se sirven con el mismo token y solo si son
+  de esas visitas. Límite de 60 pedidos por minuto, `no-store`, `noindex` y `Referrer-Policy: no-referrer`; los
+  logs tapan el token de la ruta (`/api/portal/[oculto]`).
 - **Permisos por rol, hoy:** propiedades, lotes y consultas → administración y ventas. Proyectos, contactos,
   honorarios, cobros, hitos, presupuestos e índices → administración y arquitectura. Anular un cobro → solo
   administración.
@@ -86,6 +93,11 @@ Ley 25.326 de Protección de Datos Personales (Argentina): se recolecta lo míni
 - **Comprobantes y fotos de obra (Sprint 6):** carpeta separada de las fotos públicas y **solo con sesión** de
   administración o arquitectura (`/api/panel/archivos/obra/…`, `cache-control: private`). Tipo por bytes iniciales
   (JPG, PNG, WebP o PDF), hasta 10 MB, nombre generado; las rutas solo aceptan nombres con ese formato.
+- **Fotos de visitas de obra (Sprint 8):** se achican en el celular antes de subir (2000 px, JPEG) y al volver a
+  codificarlas se pierden los datos EXIF, incluida la ubicación del GPS. La ubicación de la visita se guarda solo si
+  se pide con "Usar mi ubicación". Mismo almacenamiento privado que los archivos de obra.
+- **Panel instalable (PWA, Sprint 8):** manifiesto e íconos solo en las páginas del panel, sin service worker: nada
+  del panel queda guardado en el teléfono para usar sin conexión.
 - **Planos y documentos de trámites (Sprint 7):** mismo almacenamiento privado y misma ruta con sesión que los
   archivos de obra. Los planos se aceptan solo si empiezan como PDF, hasta 40 MB. El visor usa pdf.js servido por el
   propio sitio (worker incluido, sin CDN), dibuja en un canvas y no ejecuta scripts ni formularios XFA del PDF. Una

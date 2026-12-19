@@ -1,3 +1,7 @@
+import {
+  AccesosPortalEnMemoria,
+  AccesosPortalPostgres,
+} from "../src/modulos/portal/infraestructura/repositorios.ts";
 /**
  * Pruebas de contrato (sustitución de Liskov): las implementaciones en memoria y en Postgres/PostGIS de cada
  * puerto tienen que comportarse igual. La parte de Postgres corre si hay TEST_DATABASE_URL (en CI, siempre).
@@ -785,6 +789,26 @@ function contrato(nombre: string, crear: () => Promise<Repositorios>) {
       expect(await r.pendientes.borrar(id, 2)).toBe(true);
       expect(await r.pendientes.listarDeProyecto(proyectoId)).toEqual([]);
     });
+
+    it("accesos al portal: uno por proyecto, se busca por hash y se revoca", async () => {
+      const proyectoId = await proyectoNuevo();
+      const acceso = {
+        proyecto_id: proyectoId,
+        token_hash: "a".repeat(64),
+        creado_el: "2026-12-01T12:00:00.000Z",
+        creado_por: "Persona",
+      };
+      expect(await r.accesosPortal.delProyecto(proyectoId)).toBeNull();
+      await r.accesosPortal.guardar(acceso);
+      expect(await r.accesosPortal.porHash("a".repeat(64))).toEqual(acceso);
+      const nuevo = { ...acceso, token_hash: "b".repeat(64), creado_el: "2026-12-02T12:00:00.000Z" };
+      await r.accesosPortal.guardar(nuevo);
+      expect(await r.accesosPortal.porHash("a".repeat(64))).toBeNull();
+      expect(await r.accesosPortal.delProyecto(proyectoId)).toEqual(nuevo);
+      expect(await r.accesosPortal.revocar(proyectoId)).toBe(true);
+      expect(await r.accesosPortal.revocar(proyectoId)).toBe(false);
+      expect(await r.accesosPortal.porHash("b".repeat(64))).toBeNull();
+    });
   });
 }
 
@@ -807,6 +831,7 @@ contrato("memoria", async () => ({
   visitas: new VisitasEnMemoria(),
   libroObra: new LibroObraEnMemoria(),
   pendientes: new PendientesEnMemoria(),
+  accesosPortal: new AccesosPortalEnMemoria(),
 }));
 
 describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
@@ -822,7 +847,7 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
       `TRUNCATE usuarios, sesiones, propiedades, loteos, lotes, historial_lotes, consultas, contactos, proyectos,
        etapas_proyecto, cobros_honorarios, hitos_proyecto, indices, tipos_cambio, presupuestos,
        presupuesto_versiones, gastos, certificados, plantillas_tramite, tramites, planos, visitas, asientos_obra,
-       pendientes RESTART IDENTITY CASCADE`,
+       pendientes, accesos_portal RESTART IDENTITY CASCADE`,
     );
     return {
       usuarios: new UsuariosPostgres(pool),
@@ -843,6 +868,7 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
       visitas: new VisitasPostgres(pool),
       libroObra: new LibroObraPostgres(pool),
       pendientes: new PendientesPostgres(pool),
+      accesosPortal: new AccesosPortalPostgres(pool),
     };
   });
 

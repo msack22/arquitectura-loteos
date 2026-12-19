@@ -9,6 +9,7 @@ import { useSalir, useSesion } from "../datos/sesion";
 import { useVencimientos } from "../datos/tramites";
 import { useTema } from "../hooks/useTema";
 import estilos from "./Panel.module.css";
+import { PanelInstalable } from "./PanelInstalable";
 
 const GRUPOS: (GrupoNavegacion & { roles: readonly Rol[] })[] = [
   {
@@ -63,6 +64,7 @@ export function DisposicionPanel() {
     <div className={estilos.panel} data-tema={tema}>
       <title>Panel · Asociados</title>
       <meta name="robots" content="noindex" />
+      <PanelInstalable />
       <header className={estilos.cabecera}>
         <a href="/" className={estilos.marca} aria-label="Ir al sitio público">
           <ImagenMarca archivo="logo.svg" alt="" className={estilos.logo} />

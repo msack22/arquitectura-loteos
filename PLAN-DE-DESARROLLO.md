@@ -257,6 +257,14 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
 - Lista de pendientes por proyecto.
 - Portal del cliente: link privado de solo lectura con avance, fotos y pagos.
 - **Listo cuando:** una visita cargada desde el celular aparece en la línea de tiempo y en el portal del cliente.
+- **Hecho:** módulos `seguimiento` y `portal` (migraciones `007_seguimiento.sql` y `008_portal.sql`). Visita de obra
+  pensada para el celular: fecha, observaciones, fotos con la cámara (se achican y pierden el EXIF antes de subir),
+  ubicación del teléfono y si se muestra al cliente. Libro de obra con órdenes de servicio y notas de pedido
+  numeradas por proyecto, que no se editan: se anulan con motivo; PDF con las dos secciones. Pendientes con
+  responsable, fecha y atrasados marcados. Las tres cosas suman su fuente a la línea de tiempo. Portal del cliente:
+  enlace privado por proyecto (se genera, reemplaza o desactiva desde la ficha) con etapas, avance según el último
+  certificado, visitas con fotos y pagos, sin datos internos. El panel se instala en el celular como app (manifiesto
+  e íconos, sin service worker a propósito).
 
 ### Sprint 9 — Contratos de alquiler
 - Contratos de alquiler: partes, índice (IPC, ICL u otro), frecuencia, régimen (Ley 27.551 o DNU 70/2023).

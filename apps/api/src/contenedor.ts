@@ -171,6 +171,23 @@ import {
   VerVisita,
   VisitasDelProyecto,
 } from "./modulos/seguimiento/aplicacion/casosDeUso.ts";
+import {
+  FotoDelPortal,
+  GenerarAccesoPortal,
+  RevocarAccesoPortal,
+  VerAccesoPortal,
+  VerPortal,
+} from "./modulos/portal/aplicacion/casosDeUso.ts";
+import type { RepositorioAccesosPortal } from "./modulos/portal/aplicacion/puertos.ts";
+import {
+  avanceDeProyectos,
+  certificadosParaElCliente,
+  visitasParaElCliente,
+} from "./modulos/portal/infraestructura/adaptadores.ts";
+import {
+  AccesosPortalEnMemoria,
+  AccesosPortalPostgres,
+} from "./modulos/portal/infraestructura/repositorios.ts";
 import { FuenteSeguimiento } from "./modulos/seguimiento/aplicacion/fuente.ts";
 import type {
   GeneradorPdfLibroObra,
@@ -214,6 +231,7 @@ export interface Repositorios {
   visitas: RepositorioVisitas;
   libroObra: RepositorioLibroObra;
   pendientes: RepositorioPendientes;
+  accesosPortal: RepositorioAccesosPortal;
 }
 
 export interface Sustituciones {
@@ -254,6 +272,7 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           visitas: new VisitasPostgres(pool),
           libroObra: new LibroObraPostgres(pool),
           pendientes: new PendientesPostgres(pool),
+          accesosPortal: new AccesosPortalPostgres(pool),
         }
       : {
           usuarios: new UsuariosEnMemoria(),
@@ -274,6 +293,7 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           visitas: new VisitasEnMemoria(),
           libroObra: new LibroObraEnMemoria(),
           pendientes: new PendientesEnMemoria(),
+          accesosPortal: new AccesosPortalEnMemoria(),
         });
   const reloj = s.reloj ?? relojDelSistema;
   const hasher = s.hasher ?? new HasherArgon2();
@@ -464,6 +484,21 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     marcarPendiente: new MarcarPendiente(dependenciasSeguimiento),
     borrarPendiente: new BorrarPendiente(dependenciasSeguimiento),
   };
+  const dependenciasPortal = {
+    accesos: repos.accesosPortal,
+    avance: avanceDeProyectos(rp, datosProyecto, reloj),
+    certificados: certificadosParaElCliente(consultaPresupuestos, repos.certificados),
+    visitas: visitasParaElCliente(repos.visitas),
+    fotos: almacenamientoObra,
+    reloj,
+  };
+  const portal = {
+    ver: new VerAccesoPortal(dependenciasPortal),
+    generar: new GenerarAccesoPortal(dependenciasPortal),
+    revocar: new RevocarAccesoPortal(dependenciasPortal),
+    portal: new VerPortal(dependenciasPortal),
+    foto: new FotoDelPortal(dependenciasPortal),
+  };
   const archivosObra = {
     subir: new SubirArchivoDeObra(almacenamientoObra),
     subirPlano: new SubirPlanoPdf(almacenamientoObra),
@@ -516,6 +551,7 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     tramites,
     planos,
     seguimiento,
+    portal,
 
     /** Sin base: carga los ejemplos y el usuario de desarrollo (si está en .env). */
     async preparar() {

@@ -1,12 +1,9 @@
-import { createHash, randomBytes } from "node:crypto";
 import type { Credenciales, Sesion as SesionPublica } from "@asociados/shared";
 import { ErrorDeDominio } from "../../../compartido/errores.ts";
 import type { Reloj } from "../../../compartido/reloj.ts";
+import { hashDeToken, tokenAlAzar } from "../../../compartido/tokens.ts";
 import { aUsuarioSesion, sesionVigente } from "../dominio/usuario.ts";
 import type { Hasher, LimitadorIntentos, RepositorioSesiones, RepositorioUsuarios } from "./puertos.ts";
-
-const tokenAlAzar = () => randomBytes(32).toString("base64url");
-export const hashDeToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 const credencialesInvalidas = () =>
   new ErrorDeDominio("Email o contraseña incorrectos.", "credenciales_invalidas", 401);

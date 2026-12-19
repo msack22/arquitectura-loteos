@@ -8,6 +8,7 @@ import { mensajeDeError } from "../../datos/api";
 import { useIngresar, useSesion } from "../../datos/sesion";
 import { destinoSeguro } from "../RequiereSesion";
 import estilos from "./Ingresar.module.css";
+import { PanelInstalable } from "../PanelInstalable";
 
 export function Ingresar() {
   const sesion = useSesion();
@@ -41,6 +42,7 @@ export function Ingresar() {
     <main className={estilos.fondo}>
       <title>Ingresar al panel · Asociados</title>
       <meta name="robots" content="noindex" />
+      <PanelInstalable />
       <form className={estilos.tarjeta} onSubmit={enviar} noValidate>
         <ImagenMarca archivo="logo.svg" alt="Asociados" className={estilos.logo} />
         <h1>Panel interno</h1>

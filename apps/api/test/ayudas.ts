@@ -1,3 +1,4 @@
+import { AccesosPortalEnMemoria } from "../src/modulos/portal/infraestructura/repositorios.ts";
 import {
   LibroObraEnMemoria,
   PendientesEnMemoria,
@@ -70,6 +71,7 @@ export async function crearAppDePrueba() {
     visitas: new VisitasEnMemoria(),
     libroObra: new LibroObraEnMemoria(),
     pendientes: new PendientesEnMemoria(),
+    accesosPortal: new AccesosPortalEnMemoria(),
   };
   for (const rol of ["admin", "arquitectura", "ventas", "cliente"] as Rol[]) {
     await repositorios.usuarios.crear({
