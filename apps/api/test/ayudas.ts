@@ -1,3 +1,7 @@
+import {
+  CobrosAlquilerEnMemoria,
+  ContratosEnMemoria,
+} from "../src/modulos/alquileres/infraestructura/repositorios.ts";
 import { AccesosPortalEnMemoria } from "../src/modulos/portal/infraestructura/repositorios.ts";
 import {
   LibroObraEnMemoria,
@@ -72,6 +76,8 @@ export async function crearAppDePrueba() {
     libroObra: new LibroObraEnMemoria(),
     pendientes: new PendientesEnMemoria(),
     accesosPortal: new AccesosPortalEnMemoria(),
+    contratosAlquiler: new ContratosEnMemoria(),
+    cobrosAlquiler: new CobrosAlquilerEnMemoria(),
   };
   for (const rol of ["admin", "arquitectura", "ventas", "cliente"] as Rol[]) {
     await repositorios.usuarios.crear({

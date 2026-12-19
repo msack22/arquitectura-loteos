@@ -11,3 +11,4 @@ export * from "./tramites.ts";
 export * from "./planos.ts";
 export * from "./seguimiento.ts";
 export * from "./portal.ts";
+export * from "./alquileres.ts";

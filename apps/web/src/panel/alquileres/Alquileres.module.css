@@ -1,0 +1,96 @@
+.parte {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--borde);
+  border-radius: var(--radio-s);
+  background: var(--fondo);
+}
+.aviso p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+.aviso[data-tipo="ajuste"] {
+  border-left-color: var(--texto-disponible);
+}
+.aviso[data-tipo="falta_indice"],
+.aviso[data-tipo="vencimiento"] {
+  border-left-color: var(--texto-reservado);
+}
+.aviso[data-tipo="cobro_atrasado"] {
+  border-left-color: var(--texto-vendido);
+}
+.tipo {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--fondo);
+  white-space: nowrap;
+}
+.chip[data-estado="vigente"],
+.chip[data-estado="cobrado"] {
+  color: var(--texto-disponible);
+}
+.chip[data-estado="por_empezar"],
+.chip[data-estado="a_vencer"],
+.chip[data-estado="sin_monto"] {
+  color: var(--texto-reservado);
+}
+.chip[data-estado="rescindido"],
+.chip[data-estado="atrasado"] {
+  color: var(--texto-vendido);
+}
+[data-tema="oscuro"] .chip[data-estado="vigente"],
+[data-tema="oscuro"] .chip[data-estado="cobrado"] {
+  color: #7fe0aa;
+}
+[data-tema="oscuro"] .chip[data-estado="por_empezar"],
+[data-tema="oscuro"] .chip[data-estado="a_vencer"],
+[data-tema="oscuro"] .chip[data-estado="sin_monto"] {
+  color: #f6d66b;
+}
+[data-tema="oscuro"] .chip[data-estado="rescindido"],
+[data-tema="oscuro"] .chip[data-estado="atrasado"] {
+  color: #ff8a80;
+}
+
+.cobro {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 16px;
+}
+.falta {
+  color: var(--texto-reservado);
+  font-weight: 600;
+}
+[data-tema="oscuro"] .falta {
+  color: #f6d66b;
+}

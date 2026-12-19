@@ -270,6 +270,17 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
 - Contratos de alquiler: partes, índice (IPC, ICL u otro), frecuencia, régimen (Ley 27.551 o DNU 70/2023).
 - Cálculo automático del próximo ajuste, cobros y avisos de vencimiento.
 - **Listo cuando:** el ajuste del próximo período se calcula solo y se avisa.
+- **Hecho:** módulo `alquileres` (migración `009_alquileres.sql`). Contrato con inmueble (y la propiedad publicada,
+  si está), locador, locatario y garante, plazo, moneda, monto inicial, día de pago, régimen y ajuste: ICL, IPC,
+  porcentaje fijo o sin ajuste, cada 1 a 12 meses. Con la Ley 27.551 el ajuste es anual por ICL (se valida). El
+  cuadro de ajustes se calcula solo: coeficiente = índice(mes del ajuste − atraso) / índice(mes del ajuste anterior −
+  atraso), redondeado al peso. El atraso sugerido es 2 meses para el IPC (sale a mitad del mes siguiente) y 0 para el
+  ICL, que se carga con el valor del día 1 de cada mes. Si falta un valor, el tramo queda "sin calcular" y el aviso
+  dice cuál cargar. Cobros: uno por mes de contrato, con su monto tal como se cobró. Avisos en el panel (con contador
+  en el menú): ajuste en los próximos 30 días con el monto nuevo y un WhatsApp armado para el inquilino, índice que
+  falta, cobros atrasados y fin de contrato en los próximos 90 días. Rescisión con fecha y motivo; un contrato con
+  cobros no se borra. El IPC y el ICL los cargan administración y ventas en Índices; el ICC y el CAC siguen siendo de
+  arquitectura. Los avisos por email y WhatsApp automáticos quedan para el Sprint 11.
 
 ### Sprint 10 — Asistente de búsqueda (chatbot)
 - Chat flotante en el sitio público para encontrar lotes, terrenos, casas en venta y alquileres, que deriva a WhatsApp.

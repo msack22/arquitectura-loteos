@@ -256,7 +256,9 @@ describe("índices y tipos de cambio", () => {
     const { app, pedir, ingresar, sesion } = await preparar();
     expect((await pedir("PUT", "/api/panel/indices/ICC/2026-12", { valor: 110 })).statusCode).toBe(200);
     expect((await pedir("PUT", "/api/panel/indices/ICC/2027-01", { valor: 111 })).statusCode).toBe(422);
-    expect((await pedir("PUT", "/api/panel/indices/IPC/2026-10", { valor: 1 })).statusCode).toBe(400);
+    expect((await pedir("PUT", "/api/panel/indices/UVA/2026-10", { valor: 1 })).statusCode).toBe(400);
+    // El IPC y el ICL (alquileres) los carga el área comercial, no arquitectura.
+    expect((await pedir("PUT", "/api/panel/indices/IPC/2026-10", { valor: 1 })).statusCode).toBe(403);
     expect((await pedir("PUT", "/api/panel/indices/ICC/2026-13", { valor: 1 })).statusCode).toBe(400);
     expect((await pedir("PUT", "/api/panel/indices/ICC/2026-11", { valor: -1 })).statusCode).toBe(400);
     expect((await pedir("PUT", "/api/panel/tipos-de-cambio/2026-12-17", { ars_por_usd: 1 })).statusCode).toBe(
@@ -275,9 +277,21 @@ describe("índices y tipos de cambio", () => {
     expect((await pedir("DELETE", "/api/panel/indices/ICC/2026-12")).json().valores).toEqual([]);
     expect((await pedir("DELETE", "/api/panel/indices/ICC/2026-12")).statusCode).toBe(404);
 
+    // Ventas ve los índices (carga el IPC y el ICL de los alquileres) pero no toca los de la construcción.
     const ventas = await ingresar("ventas");
     expect(
       (await app.inject({ url: "/api/panel/indices", headers: { cookie: ventas.cookie } })).statusCode,
+    ).toBe(200);
+    const icc = await app.inject({
+      method: "PUT",
+      url: "/api/panel/indices/ICC/2026-11",
+      headers: ventas.cabeceras,
+      payload: { valor: 1 },
+    });
+    expect(icc.statusCode).toBe(403);
+    const cliente = await ingresar("cliente");
+    expect(
+      (await app.inject({ url: "/api/panel/indices", headers: { cookie: cliente.cookie } })).statusCode,
     ).toBe(403);
     await app.close();
   });

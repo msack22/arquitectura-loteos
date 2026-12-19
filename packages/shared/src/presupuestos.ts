@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { FechaSchema } from "./lotes.ts";
 import { MonedaSchema, type Moneda } from "./propiedades.ts";
-import { DineroSchema } from "./proyectos.ts";
+import { ROLES_COMERCIALES, type Rol } from "./auth.ts";
+import { DineroSchema, ROLES_ARQUITECTURA } from "./proyectos.ts";
 
 const Id = z.number().int().positive().max(2_147_483_647);
 const texto = (max: number) => z.string().trim().max(max);
@@ -11,15 +12,27 @@ const Importe = z.number().nonnegative().max(1_000_000_000_000);
 const Porcentaje = z.number().min(0).max(100);
 
 // ---------------------------------------------------------------------------
-// Índices (ICC del INDEC, índice CAC) por mes y tipo de cambio por día. Los carga el estudio desde el panel.
+// Índices por mes y tipo de cambio por día. Los carga el estudio desde el panel: ICC del INDEC e índice CAC para
+// los presupuestos; IPC del INDEC e ICL del BCRA para los alquileres (Sprint 9).
 
-export const SERIES_INDICE = ["ICC", "CAC"] as const;
+export const SERIES_INDICE = ["ICC", "CAC", "IPC", "ICL"] as const;
 export const SerieIndiceSchema = z.enum(SERIES_INDICE);
 export type SerieIndice = z.infer<typeof SerieIndiceSchema>;
 export const ETIQUETA_SERIE: Record<SerieIndice, string> = {
   ICC: "ICC (INDEC)",
   CAC: "Índice CAC",
+  IPC: "IPC (INDEC)",
+  ICL: "ICL (BCRA)",
 };
+
+/** Quién carga cada serie: la construcción, arquitectura; los de alquileres, el área comercial. */
+export const ROLES_SERIE: Record<SerieIndice, readonly Rol[]> = {
+  ICC: ROLES_ARQUITECTURA,
+  CAC: ROLES_ARQUITECTURA,
+  IPC: ROLES_COMERCIALES,
+  ICL: ROLES_COMERCIALES,
+};
+export const seriesQueCarga = (rol: Rol) => SERIES_INDICE.filter((s) => ROLES_SERIE[s].includes(rol));
 
 /** Un mes: AAAA-MM. */
 export const PeriodoSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes AAAA-MM");

@@ -7,6 +7,7 @@ import {
   cargarPresupuestoEjemplo,
   cargarTramitesYPlanosEjemplo,
   cargarProyectoEjemplo,
+  cargarAlquileresEjemplo,
   cargarSeguimientoEjemplo,
 } from "./datosEjemplo.ts";
 import { join } from "node:path";
@@ -204,6 +205,30 @@ import {
   VisitasEnMemoria,
   VisitasPostgres,
 } from "./modulos/seguimiento/infraestructura/repositorios.ts";
+import {
+  BorrarCobroAlquiler,
+  BorrarContrato,
+  CrearContrato,
+  GuardarContrato,
+  RegistrarCobroAlquiler,
+  RescindirContrato,
+  VerAlquileres,
+  VerContrato,
+} from "./modulos/alquileres/aplicacion/casosDeUso.ts";
+import type {
+  RepositorioCobrosAlquiler,
+  RepositorioContratos,
+} from "./modulos/alquileres/aplicacion/puertos.ts";
+import {
+  indicesParaAlquileres,
+  propiedadesParaAlquileres,
+} from "./modulos/alquileres/infraestructura/adaptadores.ts";
+import {
+  CobrosAlquilerEnMemoria,
+  CobrosAlquilerPostgres,
+  ContratosEnMemoria,
+  ContratosPostgres,
+} from "./modulos/alquileres/infraestructura/repositorios.ts";
 import { ConsultarSalud } from "./modulos/salud/aplicacion/consultarSalud.ts";
 import type { VerificadorBase } from "./modulos/salud/aplicacion/puertos.ts";
 import { VerificadorPostgres, VerificadorSinBase } from "./modulos/salud/infraestructura/verificadores.ts";
@@ -232,6 +257,8 @@ export interface Repositorios {
   libroObra: RepositorioLibroObra;
   pendientes: RepositorioPendientes;
   accesosPortal: RepositorioAccesosPortal;
+  contratosAlquiler: RepositorioContratos;
+  cobrosAlquiler: RepositorioCobrosAlquiler;
 }
 
 export interface Sustituciones {
@@ -273,6 +300,8 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           libroObra: new LibroObraPostgres(pool),
           pendientes: new PendientesPostgres(pool),
           accesosPortal: new AccesosPortalPostgres(pool),
+          contratosAlquiler: new ContratosPostgres(pool),
+          cobrosAlquiler: new CobrosAlquilerPostgres(pool),
         }
       : {
           usuarios: new UsuariosEnMemoria(),
@@ -294,6 +323,8 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           libroObra: new LibroObraEnMemoria(),
           pendientes: new PendientesEnMemoria(),
           accesosPortal: new AccesosPortalEnMemoria(),
+          contratosAlquiler: new ContratosEnMemoria(),
+          cobrosAlquiler: new CobrosAlquilerEnMemoria(),
         });
   const reloj = s.reloj ?? relojDelSistema;
   const hasher = s.hasher ?? new HasherArgon2();
@@ -499,6 +530,23 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     portal: new VerPortal(dependenciasPortal),
     foto: new FotoDelPortal(dependenciasPortal),
   };
+  const dependenciasAlquileres = {
+    contratos: repos.contratosAlquiler,
+    cobros: repos.cobrosAlquiler,
+    indices: indicesParaAlquileres(ri),
+    propiedades: propiedadesParaAlquileres(repos.propiedades),
+    reloj,
+  };
+  const alquileres = {
+    ver: new VerAlquileres(dependenciasAlquileres),
+    verContrato: new VerContrato(dependenciasAlquileres),
+    crear: new CrearContrato(dependenciasAlquileres),
+    guardar: new GuardarContrato(dependenciasAlquileres),
+    rescindir: new RescindirContrato(dependenciasAlquileres),
+    borrar: new BorrarContrato(dependenciasAlquileres),
+    registrarCobro: new RegistrarCobroAlquiler(dependenciasAlquileres),
+    borrarCobro: new BorrarCobroAlquiler(dependenciasAlquileres),
+  };
   const archivosObra = {
     subir: new SubirArchivoDeObra(almacenamientoObra),
     subirPlano: new SubirPlanoPdf(almacenamientoObra),
@@ -552,6 +600,7 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     planos,
     seguimiento,
     portal,
+    alquileres,
 
     /** Sin base: carga los ejemplos y el usuario de desarrollo (si está en .env). */
     async preparar() {
@@ -577,6 +626,7 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
         fechaEnArgentina(reloj.ahora()),
       );
       await cargarSeguimientoEjemplo(seguimiento, fechaEnArgentina(reloj.ahora()));
+      await cargarAlquileresEjemplo(ri, alquileres, fechaEnArgentina(reloj.ahora()));
       if (config.USUARIO_DESARROLLO_EMAIL && config.USUARIO_DESARROLLO_CONTRASENA) {
         await repos.usuarios.crear({
           email: config.USUARIO_DESARROLLO_EMAIL.toLowerCase(),

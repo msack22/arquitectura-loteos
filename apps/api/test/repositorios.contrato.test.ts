@@ -1,4 +1,10 @@
 import {
+  CobrosAlquilerEnMemoria,
+  CobrosAlquilerPostgres,
+  ContratosEnMemoria,
+  ContratosPostgres,
+} from "../src/modulos/alquileres/infraestructura/repositorios.ts";
+import {
   AccesosPortalEnMemoria,
   AccesosPortalPostgres,
 } from "../src/modulos/portal/infraestructura/repositorios.ts";
@@ -809,6 +815,74 @@ function contrato(nombre: string, crear: () => Promise<Repositorios>) {
       expect(await r.accesosPortal.revocar(proyectoId)).toBe(false);
       expect(await r.accesosPortal.porHash("b".repeat(64))).toBeNull();
     });
+
+    it("contratos de alquiler: revisión, jsonb validado y un cobro por mes", async () => {
+      const contrato = {
+        revision: 1,
+        datos: {
+          propiedad_id: null,
+          inmueble: "Calle Falsa 123",
+          locador: { nombre: "Locador", telefono: null, email: null },
+          locatario: { nombre: "Locataria", telefono: "000 0000-0000", email: null },
+          garante: { nombre: "Garante", telefono: null, email: "garante@ejemplo.test" },
+          inicio_el: "2026-01-01",
+          fin_el: "2028-12-31",
+          moneda: "ARS" as const,
+          monto_inicial: 100000,
+          dia_de_pago: 10,
+          regimen: "dnu_70_2023" as const,
+          ajuste: { indice: "IPC" as const, frecuencia_meses: 3, atraso_meses: 2 },
+          notas: null,
+        },
+        rescision: null,
+        creado_por: "Persona",
+        creado_el: "2026-12-01T12:00:00.000Z",
+      };
+      const id = await r.contratosAlquiler.crear(contrato);
+      const otro = await r.contratosAlquiler.crear({
+        ...contrato,
+        datos: { ...contrato.datos, inmueble: "Otra" },
+      });
+      expect(await r.contratosAlquiler.obtener(id)).toEqual({ ...contrato, id });
+      expect((await r.contratosAlquiler.listar()).map((c) => c.id)).toEqual([otro, id]);
+      const rescindido = {
+        ...contrato,
+        id,
+        revision: 2,
+        rescision: { fecha: "2027-06-01", motivo: "Acuerdo", por: "Persona" },
+      };
+      expect(await r.contratosAlquiler.guardar(1, rescindido)).toBe(true);
+      expect(await r.contratosAlquiler.guardar(1, rescindido)).toBe(false);
+      expect(await r.contratosAlquiler.obtener(id)).toEqual(rescindido);
+
+      const cobro = {
+        contrato_id: id,
+        periodo: "2026-02",
+        fecha: "2026-02-08",
+        monto: 100000,
+        medio: "efectivo" as const,
+        nota: null,
+        registrado_por: "Persona",
+        registrado_el: "2026-02-08T12:00:00.000Z",
+      };
+      const c2 = await r.cobrosAlquiler.crear(cobro);
+      const c1 = await r.cobrosAlquiler.crear({ ...cobro, periodo: "2026-01", nota: "Tarde" });
+      expect(c2).not.toBeNull();
+      expect(await r.cobrosAlquiler.crear(cobro)).toBeNull();
+      expect((await r.cobrosAlquiler.delContrato(id)).map((c) => c.periodo)).toEqual(["2026-01", "2026-02"]);
+      expect(await r.cobrosAlquiler.obtener(c1!)).toEqual({
+        ...cobro,
+        periodo: "2026-01",
+        nota: "Tarde",
+        id: c1,
+      });
+      expect(await r.cobrosAlquiler.delContrato(otro)).toEqual([]);
+      expect(await r.cobrosAlquiler.todos()).toHaveLength(2);
+      expect(await r.cobrosAlquiler.borrar(c1!)).toBe(true);
+      expect(await r.cobrosAlquiler.borrar(c1!)).toBe(false);
+      expect(await r.contratosAlquiler.borrar(otro, 1)).toBe(true);
+      expect(await r.contratosAlquiler.obtener(otro)).toBeNull();
+    });
   });
 }
 
@@ -832,6 +906,8 @@ contrato("memoria", async () => ({
   libroObra: new LibroObraEnMemoria(),
   pendientes: new PendientesEnMemoria(),
   accesosPortal: new AccesosPortalEnMemoria(),
+  contratosAlquiler: new ContratosEnMemoria(),
+  cobrosAlquiler: new CobrosAlquilerEnMemoria(),
 }));
 
 describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
@@ -847,7 +923,7 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
       `TRUNCATE usuarios, sesiones, propiedades, loteos, lotes, historial_lotes, consultas, contactos, proyectos,
        etapas_proyecto, cobros_honorarios, hitos_proyecto, indices, tipos_cambio, presupuestos,
        presupuesto_versiones, gastos, certificados, plantillas_tramite, tramites, planos, visitas, asientos_obra,
-       pendientes, accesos_portal RESTART IDENTITY CASCADE`,
+       pendientes, accesos_portal, contratos_alquiler, cobros_alquiler RESTART IDENTITY CASCADE`,
     );
     return {
       usuarios: new UsuariosPostgres(pool),
@@ -869,6 +945,8 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
       libroObra: new LibroObraPostgres(pool),
       pendientes: new PendientesPostgres(pool),
       accesosPortal: new AccesosPortalPostgres(pool),
+      contratosAlquiler: new ContratosPostgres(pool),
+      cobrosAlquiler: new CobrosAlquilerPostgres(pool),
     };
   });
 

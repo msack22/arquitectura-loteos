@@ -1,4 +1,4 @@
-import { ETIQUETA_SERIE, SERIES_INDICE, type SerieIndice } from "@asociados/shared";
+import { ETIQUETA_SERIE, ROLES_ARQUITECTURA, seriesQueCarga, type SerieIndice } from "@asociados/shared";
 import { useState, type FormEvent } from "react";
 import { Boton } from "../../componentes/Boton";
 import { CampoSelect, CampoTexto } from "../../componentes/Campo";
@@ -11,6 +11,7 @@ import {
   useGuardarTipoCambio,
   useIndices,
 } from "../../datos/presupuestos";
+import { useSesion } from "../../datos/sesion";
 import { numero } from "../formularioPropiedad";
 import { fechaCorta, hoyEnArgentina } from "../proyectos/presentacion";
 import estilos from "../Panel.module.css";
@@ -24,31 +25,56 @@ function mesAnterior() {
   return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
 }
 
-/** Índices del costo de la construcción (ICC, CAC) y tipo de cambio: se cargan a mano y los usan los presupuestos. */
+/** Qué es cada serie y cómo se carga. */
+const AYUDA_SERIE: Record<SerieIndice, string> = {
+  ICC: "Nivel general del costo de la construcción del INDEC. Lo usan los presupuestos.",
+  CAC: "Índice de la Cámara Argentina de la Construcción. Lo usan los presupuestos.",
+  IPC: "Nivel general del IPC del INDEC (base diciembre 2016 = 100). Lo usan los alquileres.",
+  ICL: "ICL del BCRA: se carga el valor del día 1 de cada mes. Lo usan los alquileres.",
+};
+
+/**
+ * Índices por mes (ICC y CAC para presupuestos; IPC e ICL para alquileres) y tipo de cambio. Cada rol ve y carga
+ * las series que usa; el tipo de cambio es de arquitectura.
+ */
 export function Indices() {
   const { data, isPending, error } = useIndices();
+  const rol = useSesion().data?.usuario.rol;
+  const series = rol ? seriesQueCarga(rol) : [];
+  const conTipoCambio = !!rol && ROLES_ARQUITECTURA.includes(rol);
   if (isPending) return <p role="status">Cargando…</p>;
   if (!data) return <p className={estilos.error}>{mensajeDeError(error)}</p>;
   return (
     <>
       <div className={estilos.encabezado}>
         <div>
-          <h1>Índices y tipo de cambio</h1>
-          <p>Con estos valores se actualizan los presupuestos y se pasan de pesos a dólares.</p>
+          <h1>{conTipoCambio ? "Índices y tipo de cambio" : "Índices"}</h1>
+          <p>
+            Con estos valores se calculan las actualizaciones
+            {conTipoCambio ? " de los presupuestos, el paso de pesos a dólares" : ""}
+            {series.includes("IPC") ? " y los ajustes de los alquileres" : ""}.
+          </p>
         </div>
       </div>
       <div className={propio.grilla}>
-        <ValoresIndice valores={data.valores} />
-        <TiposDeCambio tipos={data.tipos_cambio} />
+        {series.length > 0 && <ValoresIndice series={series} valores={data.valores} />}
+        {conTipoCambio && <TiposDeCambio tipos={data.tipos_cambio} />}
       </div>
     </>
   );
 }
 
-function ValoresIndice({ valores }: { valores: { serie: SerieIndice; periodo: string; valor: number }[] }) {
+function ValoresIndice({
+  series,
+  valores: todos,
+}: {
+  series: SerieIndice[];
+  valores: { serie: SerieIndice; periodo: string; valor: number }[];
+}) {
   const guardar = useGuardarIndice();
   const borrar = useBorrarIndice();
-  const [serie, setSerie] = useState<SerieIndice>("ICC");
+  const [serie, setSerie] = useState<SerieIndice>(series[0]!);
+  const valores = todos.filter((v) => v.serie === serie);
   const [periodo, setPeriodo] = useState(mesAnterior());
   const [valor, setValor] = useState("");
   const [mensaje, setMensaje] = useState("");
@@ -66,11 +92,8 @@ function ValoresIndice({ valores }: { valores: { serie: SerieIndice; periodo: st
 
   return (
     <section className={`${estilos.tarjeta} ${propio.seccion}`} aria-labelledby="titulo-indices">
-      <h2 id="titulo-indices">Índices de la construcción</h2>
-      <p className={estilos.suave}>
-        Valor del nivel general de cada mes: ICC del INDEC o índice de la Cámara Argentina de la Construcción.
-        Si el mes ya está cargado, se corrige.
-      </p>
+      <h2 id="titulo-indices">Valores por mes</h2>
+      <p className={estilos.suave}>{AYUDA_SERIE[serie]} Si el mes ya está cargado, se corrige.</p>
       <form onSubmit={enviar} noValidate className={propio.formulario} aria-label="Cargar índice">
         <div className={propio.fila}>
           <CampoSelect
@@ -78,7 +101,7 @@ function ValoresIndice({ valores }: { valores: { serie: SerieIndice; periodo: st
             value={serie}
             onChange={(e) => setSerie(e.target.value as SerieIndice)}
           >
-            {SERIES_INDICE.map((s) => (
+            {series.map((s) => (
               <option key={s} value={s}>
                 {ETIQUETA_SERIE[s]}
               </option>
@@ -105,9 +128,9 @@ function ValoresIndice({ valores }: { valores: { serie: SerieIndice; periodo: st
         </div>
       </form>
       {valores.length === 0 ? (
-        <p className={estilos.suave}>Todavía no hay valores cargados.</p>
+        <p className={estilos.suave}>Todavía no hay valores de {serie} cargados.</p>
       ) : (
-        <Tabla titulo="Valores cargados">
+        <Tabla titulo={`Valores de ${serie} cargados`}>
           <thead>
             <tr>
               <th>Índice</th>

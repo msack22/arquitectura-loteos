@@ -2,8 +2,11 @@ import { ROLES_COMERCIALES } from "@asociados/shared";
 import { Navigate, Route, Routes } from "react-router";
 import { useSesion } from "../datos/sesion";
 import { DisposicionPanel } from "./DisposicionPanel";
+import { Alquileres } from "./paginas/Alquileres";
 import { Certificado } from "./paginas/Certificado";
 import { Consultas } from "./paginas/Consultas";
+import { Contrato } from "./paginas/Contrato";
+import { EditarContrato } from "./paginas/EditarContrato";
 import { Contactos } from "./paginas/Contactos";
 import { EditarProyecto } from "./paginas/EditarProyecto";
 import { EditarPropiedad } from "./paginas/EditarPropiedad";
@@ -42,6 +45,10 @@ export default function RutasPanel() {
         <Route path="loteos" element={<Loteos />} />
         <Route path="loteos/:id" element={<Loteo />} />
         <Route path="consultas" element={<Consultas />} />
+        <Route path="alquileres" element={<Alquileres />} />
+        <Route path="alquileres/nuevo" element={<EditarContrato />} />
+        <Route path="alquileres/:id" element={<Contrato />} />
+        <Route path="alquileres/:id/editar" element={<EditarContrato />} />
         <Route path="proyectos" element={<Proyectos />} />
         <Route path="proyectos/nuevo" element={<EditarProyecto />} />
         <Route path="proyectos/:id" element={<Proyecto />} />

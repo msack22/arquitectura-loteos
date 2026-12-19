@@ -65,9 +65,14 @@ Ley 25.326 de Protección de Datos Personales (Argentina): se recolecta lo míni
   solo las visitas marcadas "Mostrar en el portal del cliente"; sus fotos se sirven con el mismo token y solo si son
   de esas visitas. Límite de 60 pedidos por minuto, `no-store`, `noindex` y `Referrer-Policy: no-referrer`; los
   logs tapan el token de la ruta (`/api/portal/[oculto]`).
-- **Permisos por rol, hoy:** propiedades, lotes y consultas → administración y ventas. Proyectos, contactos,
-  honorarios, cobros, hitos, presupuestos e índices → administración y arquitectura. Anular un cobro → solo
-  administración.
+- **Permisos por rol, hoy:** propiedades, lotes, consultas y contratos de alquiler → administración y ventas.
+  Proyectos, contactos, honorarios, cobros, hitos y presupuestos → administración y arquitectura. Índices: el ICC y
+  el CAC los cargan administración y arquitectura; el IPC y el ICL, administración y ventas (cada rol ve la lista).
+  Tipo de cambio → administración y arquitectura. Anular un cobro de honorarios → solo administración.
+- **Contratos de alquiler (Sprint 9):** tienen nombre, teléfono y email de locador, locatario y garante; solo los ven
+  administración y ventas, y no salen en ninguna pantalla pública ni en el portal del cliente. No se guarda DNI ni
+  CUIT. El link "Avisar al inquilino" es un `wa.me` que abre el WhatsApp de quien lo toca: el sistema no manda
+  mensajes por su cuenta. Los datos de ejemplo son inventados y los teléfonos, todos ceros.
 - **PDF del presupuesto:** se arma en el servidor con los datos del proyecto; el nombre del archivo no lleva datos del
   cliente (`presupuesto-<id>-v<n>.pdf`) y la respuesta no se guarda en caché.
 - **Copias de prueba:** la API manda siempre `X-Robots-Tag: noindex`; las copias para revisar (build con

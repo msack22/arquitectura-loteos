@@ -6,6 +6,9 @@ import {
   type EtapaClave,
   type GuardarTramite as DatosTramite,
   type Tramite,
+  sumarMeses,
+  sumarMesesAPeriodo,
+  type DatosContrato,
   type UsuarioSesion,
 } from "@asociados/shared";
 import PDFDocument from "pdfkit";
@@ -38,6 +41,7 @@ import type {
   RegistrarCobro,
 } from "./modulos/proyectos/aplicacion/casosDeUso.ts";
 import type { RepositorioIndices } from "./modulos/indices/aplicacion/puertos.ts";
+import type { CrearContrato, RegistrarCobroAlquiler } from "./modulos/alquileres/aplicacion/casosDeUso.ts";
 import type {
   CambiarEstadoVersion,
   CrearPresupuesto,
@@ -515,4 +519,103 @@ export async function cargarSeguimientoEjemplo(
   await pendiente("Definir modelo de aberturas", "Cliente", 7);
   await pendiente("Corregir vano de ventana del dormitorio 2", "Constructor", -1);
   await pendiente("Elegir cerámicos de baños", null, null);
+}
+
+/**
+ * Sprint 9: tres contratos de alquiler de ejemplo (partes inventadas, teléfonos en ceros) con valores de IPC e ICL
+ * ilustrativos, no los publicados. Quedan armados para que se vean los tres tipos de aviso.
+ */
+export async function cargarAlquileresEjemplo(
+  indices: RepositorioIndices,
+  casos: { crear: CrearContrato; registrarCobro: RegistrarCobroAlquiler },
+  hoy: string,
+) {
+  const primero = `${hoy.slice(0, 8)}01`;
+  const periodoHoy = hoy.slice(0, 7);
+  // Hasta el mes pasado (los índices salen con atraso): IPC +2,5 % y ICL +2 % por mes.
+  for (let n = 30; n >= 1; n--) {
+    const periodo = sumarMesesAPeriodo(periodoHoy, -n);
+    const ipc = Math.round(8000 * 1.025 ** (30 - n) * 100) / 100;
+    const icl = Math.round(10 * 1.02 ** (30 - n) * 10_000) / 10_000;
+    await indices.guardarValor({ serie: "IPC", periodo, valor: ipc }, SISTEMA.nombre);
+    await indices.guardarValor({ serie: "ICL", periodo, valor: icl }, SISTEMA.nombre);
+  }
+  const parte = (nombre: string) => ({ nombre, telefono: "000 0000-0000", email: null });
+  const contrato = (datos: Partial<DatosContrato>): DatosContrato => ({
+    propiedad_id: null,
+    inmueble: "Ejemplo",
+    locador: parte("Propietario de ejemplo"),
+    locatario: parte("Inquilino de ejemplo"),
+    garante: null,
+    inicio_el: primero,
+    fin_el: sumarDias(sumarMeses(primero, 24), -1),
+    moneda: "ARS",
+    monto_inicial: 450_000,
+    dia_de_pago: 10,
+    regimen: "dnu_70_2023",
+    ajuste: { indice: "IPC", frecuencia_meses: 3, atraso_meses: 2 },
+    notas: "Contrato de ejemplo.",
+    ...datos,
+  });
+  const cobrarHasta = async (
+    id: number,
+    inicio: string,
+    mesesAntes: number,
+    monto: (i: number) => number,
+  ) => {
+    for (let i = 0; ; i++) {
+      const comienzo = sumarMeses(inicio, i);
+      if (comienzo.slice(0, 7) > sumarMesesAPeriodo(periodoHoy, -mesesAntes)) break;
+      await casos.registrarCobro.ejecutar(SISTEMA, id, {
+        periodo: comienzo.slice(0, 7),
+        fecha: `${comienzo.slice(0, 7)}-08`,
+        monto: monto(i),
+        medio: "transferencia",
+        nota: null,
+      });
+    }
+  };
+
+  // DNU, IPC trimestral: el próximo ajuste cae el mes que viene y ya se puede calcular. Falta cobrar este mes.
+  const inicioA = sumarMeses(primero, -5);
+  const a = await casos.crear.ejecutar(
+    SISTEMA,
+    contrato({
+      inmueble: "Departamento de ejemplo, Calle Falsa 123 2° B",
+      locatario: parte("Inquilina de ejemplo"),
+      inicio_el: inicioA,
+      fin_el: sumarDias(sumarMeses(inicioA, 24), -1),
+    }),
+  );
+  await cobrarHasta(a.contrato.id, inicioA, 1, (i) => a.tramos[Math.floor(i / 3)]?.monto ?? 450_000);
+
+  // Ley 27.551, ICL anual: el ajuste es el 1° del mes que viene y el ICL de ese día todavía no se cargó.
+  const inicioB = sumarMeses(primero, -23);
+  const b = await casos.crear.ejecutar(
+    SISTEMA,
+    contrato({
+      inmueble: "Casa de ejemplo, Pasaje Ejemplo 456",
+      inicio_el: inicioB,
+      fin_el: sumarDias(sumarMeses(inicioB, 36), -1),
+      monto_inicial: 380_000,
+      regimen: "ley_27551",
+      ajuste: { indice: "ICL", frecuencia_meses: 12, atraso_meses: 0 },
+      garante: parte("Garante de ejemplo"),
+    }),
+  );
+  await cobrarHasta(b.contrato.id, inicioB, 0, (i) => b.tramos[Math.floor(i / 12)]?.monto ?? 380_000);
+
+  // Local con 8 % fijo por semestre que termina en dos meses.
+  const inicioC = sumarMeses(primero, -22);
+  const c = await casos.crear.ejecutar(
+    SISTEMA,
+    contrato({
+      inmueble: "Local comercial de ejemplo, Avenida Ejemplo 789",
+      inicio_el: inicioC,
+      fin_el: sumarDias(sumarMeses(primero, 2), -1),
+      monto_inicial: 600_000,
+      ajuste: { indice: "fijo", frecuencia_meses: 6, porcentaje: 8 },
+    }),
+  );
+  await cobrarHasta(c.contrato.id, inicioC, 0, (i) => c.tramos[Math.floor(i / 6)]?.monto ?? 600_000);
 }

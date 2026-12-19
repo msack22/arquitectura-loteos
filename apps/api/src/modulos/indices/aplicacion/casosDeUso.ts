@@ -1,5 +1,7 @@
 import {
   ROLES_ARQUITECTURA,
+  ROLES_SERIE,
+  SERIES_INDICE,
   TipoCambioEntradaSchema,
   ValorIndiceEntradaSchema,
   type Indices,
@@ -12,11 +14,14 @@ import { fechaEnArgentina, type Reloj } from "../../../compartido/reloj.ts";
 import { validar } from "../../../compartido/validacion.ts";
 import type { RepositorioIndices } from "./puertos.ts";
 
+/** Ven los índices quienes cargan alguna serie (arquitectura los de la construcción; ventas, los de alquileres). */
+const ROLES_QUE_VEN = [...new Set(SERIES_INDICE.flatMap((s) => ROLES_SERIE[s]))];
+
 export class VerIndices {
   constructor(private readonly repo: RepositorioIndices) {}
 
   async ejecutar(actor: UsuarioSesion | null): Promise<Indices> {
-    exigirRol(actor, ROLES_ARQUITECTURA);
+    exigirRol(actor, ROLES_QUE_VEN);
     return this.repo.listar();
   }
 }
@@ -29,7 +34,7 @@ export class GuardarValorIndice {
   ) {}
 
   async ejecutar(actor: UsuarioSesion | null, serie: SerieIndice, periodo: string, entrada: unknown) {
-    const usuario = exigirRol(actor, ROLES_ARQUITECTURA);
+    const usuario = exigirRol(actor, ROLES_SERIE[serie]);
     const { valor } = validar(ValorIndiceEntradaSchema, entrada);
     if (periodo > fechaEnArgentina(this.reloj.ahora()).slice(0, 7)) {
       throw new ErrorDeDominio("Ese mes todavía no llegó.", "dato_invalido");
@@ -43,7 +48,7 @@ export class BorrarValorIndice {
   constructor(private readonly repo: RepositorioIndices) {}
 
   async ejecutar(actor: UsuarioSesion | null, serie: SerieIndice, periodo: string) {
-    exigirRol(actor, ROLES_ARQUITECTURA);
+    exigirRol(actor, ROLES_SERIE[serie]);
     if (!(await this.repo.borrarValor(serie, periodo))) throw noEncontrado("Ese valor no está cargado.");
     return this.repo.listar();
   }

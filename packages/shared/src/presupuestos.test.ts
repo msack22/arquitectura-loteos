@@ -65,7 +65,7 @@ describe("esquemas de presupuesto", () => {
     expect(PeriodoSchema.safeParse("2026-1").success).toBe(false);
     expect(ActualizacionSchema.safeParse({ tipo: "porcentaje", porcentaje: -100 }).success).toBe(false);
     expect(
-      ActualizacionSchema.safeParse({ tipo: "indice", serie: "IPC", desde: "2026-10", hasta: "2026-11" })
+      ActualizacionSchema.safeParse({ tipo: "indice", serie: "UVA", desde: "2026-10", hasta: "2026-11" })
         .success,
     ).toBe(false);
   });
