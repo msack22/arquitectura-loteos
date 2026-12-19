@@ -152,7 +152,7 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
             }}
           />
         )}
-        <Leyenda conteo={conteo} onVerTodo={verTodo} />
+        {!desdeLote && <Leyenda conteo={conteo} onVerTodo={verTodo} />}
         {desdeLote && (
           <div className={estilos.desdeLote} role="status">
             <span>
