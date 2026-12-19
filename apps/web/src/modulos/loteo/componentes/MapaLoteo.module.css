@@ -15,7 +15,8 @@
 /* Mapa a todo el ancho, casi a pantalla completa: es la portada del loteo. */
 .mapa {
   position: relative;
-  height: calc(100svh - var(--alto-encabezado, 0px));
+  /* Lo que queda de pantalla debajo del encabezado, la barra superior y el aviso de versión de prueba. */
+  height: calc(100svh - 160px);
   min-height: 520px;
   max-height: 960px;
   overflow: hidden;
