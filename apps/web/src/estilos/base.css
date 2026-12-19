@@ -41,6 +41,21 @@ textarea {
   font: inherit;
 }
 
+/*
+ * Desplegables: flecha propia con margen, igual en todos los navegadores y en los dos temas. La nativa queda
+ * pegada al borde y corre el texto. Los :not() suben la especificidad por encima de las clases de cada
+ * componente, que usan el atajo `background` y borrarían la flecha.
+ */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-right: 40px;
+  background-image: var(--flecha-select);
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px 7px;
+  cursor: pointer;
+}
+
 .solo-lectores {
   position: absolute;
   width: 1px;

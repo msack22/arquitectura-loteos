@@ -15,7 +15,7 @@ export function BarraLateral({ grupos, pie }: { grupos: GrupoNavegacion[]; pie?:
           <p className={estilos.titulo}>{g.titulo}</p>
           <ul className={estilos.lista}>
             {g.enlaces.map((e) => (
-              <li key={e.href}>
+              <li key={e.etiqueta}>
                 <Link
                   to={e.href}
                   className={e.activo ? `${estilos.enlace} ${estilos.activo}` : estilos.enlace}

@@ -46,6 +46,8 @@
   --activo-texto: var(--marca);
   --tabla-cabecera: #f7f7f7;
   --foco: var(--marca);
+  /* Flecha de los desplegables (ver base.css) */
+  --flecha-select: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7' viewBox='0 0 12 7'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236e6e6e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 /* Tema oscuro del panel interno */
@@ -61,6 +63,7 @@
   --activo-texto: #ff8a80;
   --tabla-cabecera: #2e2e2d;
   --foco: #ff8a80;
+  --flecha-select: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7' viewBox='0 0 12 7'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b4b4b2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
