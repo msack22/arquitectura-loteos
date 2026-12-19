@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { Almacenamiento } from "../aplicacion/subirFoto.ts";
 
@@ -20,6 +20,14 @@ export class AlmacenamientoEnDisco implements Almacenamiento {
       return await readFile(join(this.carpeta, nombre));
     } catch {
       return null;
+    }
+  }
+
+  async existe(nombre: string) {
+    try {
+      return (await stat(join(this.carpeta, nombre))).isFile();
+    } catch {
+      return false;
     }
   }
 }

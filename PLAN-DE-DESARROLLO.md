@@ -230,6 +230,14 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
 - Planos: se adjuntan los **PDF** que ya tiene el estudio, con versiones y estado (borrador, visado, conforme a obra),
   y se ven en el navegador (visor con zoom, páginas y descarga). No hay herramienta para dibujar planos.
 - **Listo cuando:** se adjunta un PDF, se ve sin descargarlo y queda su historial de versiones.
+- **Hecho:** módulos `tramites` y `planos` (migración `005_tramites_planos.sql`). Plantillas por municipio editables
+  desde el panel (las de Gualeguaychú se cargan con un botón como punto de partida); cada trámite copia su plantilla
+  y tiene estado (pendiente → presentado → observado → aprobado, rechazado o no corresponde, con historial),
+  expediente, vencimiento, tasa, requisitos y documentos privados. Avisos: los abiertos vencidos o que vencen en 15
+  días se listan en Trámites y se cuentan en el menú (por ahora en el panel; mail o WhatsApp más adelante). Planos:
+  PDF de hasta 40 MB con versiones que nunca se reemplazan, estados borrador → visado (fecha del sello) → conforme a
+  obra (solo la última) y visor en el navegador con pdf.js (páginas, zoom y descarga). Trámites y planos suman su
+  fuente a la línea de tiempo.
 
 ### Sprint 8 — Seguimiento de obra en el celular
 - Pantallas pensadas para el celular (PWA): visita de obra con fotos, ubicación y observaciones.

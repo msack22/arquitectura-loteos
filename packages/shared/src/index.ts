@@ -7,3 +7,5 @@ export * from "./whatsapp.ts";
 export * from "./proyectos.ts";
 export * from "./presupuestos.ts";
 export * from "./obra.ts";
+export * from "./tramites.ts";
+export * from "./planos.ts";

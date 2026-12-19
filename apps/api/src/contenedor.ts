@@ -5,10 +5,15 @@ import {
   cargarDatosEjemplo,
   cargarObraEjemplo,
   cargarPresupuestoEjemplo,
+  cargarTramitesYPlanosEjemplo,
   cargarProyectoEjemplo,
 } from "./datosEjemplo.ts";
 import { join } from "node:path";
-import { LeerArchivoDeObra, SubirArchivoDeObra } from "./modulos/archivos/aplicacion/archivosDeObra.ts";
+import {
+  LeerArchivoDeObra,
+  SubirArchivoDeObra,
+  SubirPlanoPdf,
+} from "./modulos/archivos/aplicacion/archivosDeObra.ts";
 import { SubirFoto, type Almacenamiento } from "./modulos/archivos/aplicacion/subirFoto.ts";
 import { AlmacenamientoEnDisco } from "./modulos/archivos/infraestructura/disco.ts";
 import type {
@@ -118,6 +123,37 @@ import { CertificadosEnMemoria, GastosEnMemoria } from "./modulos/obra/infraestr
 import { PdfkitCertificados } from "./modulos/obra/infraestructura/pdfkit.ts";
 import { CertificadosPostgres, GastosPostgres } from "./modulos/obra/infraestructura/postgres.ts";
 import { calcular, type PresupuestoGuardado } from "./modulos/presupuestos/dominio/presupuesto.ts";
+import {
+  CambiarEstadoVersionPlano,
+  CrearPlano,
+  EditarPlano,
+  PlanosDelProyecto,
+  SubirVersionPlano,
+  VerPlano,
+} from "./modulos/planos/aplicacion/casosDeUso.ts";
+import { FuentePlanos } from "./modulos/planos/aplicacion/fuente.ts";
+import type { RepositorioPlanos } from "./modulos/planos/aplicacion/puertos.ts";
+import { PlanosEnMemoria, PlanosPostgres } from "./modulos/planos/infraestructura/repositorios.ts";
+import {
+  BorrarTramite,
+  CambiarEstadoTramite,
+  CargarPlantillasIniciales,
+  CrearPlantillaTramite,
+  CrearTramite,
+  GuardarPlantillaTramite,
+  GuardarTramite,
+  ListarPlantillasTramite,
+  TramitesDelProyecto,
+  VerTramite,
+  VerVencimientos,
+} from "./modulos/tramites/aplicacion/casosDeUso.ts";
+import { FuenteTramites } from "./modulos/tramites/aplicacion/fuente.ts";
+import type {
+  RepositorioPlantillasTramite,
+  RepositorioTramites,
+} from "./modulos/tramites/aplicacion/puertos.ts";
+import { PlantillasTramiteEnMemoria, TramitesEnMemoria } from "./modulos/tramites/infraestructura/memoria.ts";
+import { PlantillasTramitePostgres, TramitesPostgres } from "./modulos/tramites/infraestructura/postgres.ts";
 import { ConsultarSalud } from "./modulos/salud/aplicacion/consultarSalud.ts";
 import type { VerificadorBase } from "./modulos/salud/aplicacion/puertos.ts";
 import { VerificadorPostgres, VerificadorSinBase } from "./modulos/salud/infraestructura/verificadores.ts";
@@ -139,6 +175,9 @@ export interface Repositorios {
   presupuestos: RepositorioPresupuestos;
   gastos: RepositorioGastos;
   certificados: RepositorioCertificados;
+  plantillasTramite: RepositorioPlantillasTramite;
+  tramites: RepositorioTramites;
+  planos: RepositorioPlanos;
 }
 
 export interface Sustituciones {
@@ -172,6 +211,9 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           presupuestos: new PresupuestosPostgres(pool),
           gastos: new GastosPostgres(pool),
           certificados: new CertificadosPostgres(pool),
+          plantillasTramite: new PlantillasTramitePostgres(pool),
+          tramites: new TramitesPostgres(pool),
+          planos: new PlanosPostgres(pool),
         }
       : {
           usuarios: new UsuariosEnMemoria(),
@@ -186,6 +228,9 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
           presupuestos: new PresupuestosEnMemoria(),
           gastos: new GastosEnMemoria(),
           certificados: new CertificadosEnMemoria(),
+          plantillasTramite: new PlantillasTramiteEnMemoria(),
+          tramites: new TramitesEnMemoria(),
+          planos: new PlanosEnMemoria(),
         });
   const reloj = s.reloj ?? relojDelSistema;
   const hasher = s.hasher ?? new HasherArgon2();
@@ -204,7 +249,6 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     existeLote: async (propiedadId, loteId) => (await repos.loteos.lote(propiedadId, loteId)) !== null,
   };
   const { proyectos: rp, hitos, contactos } = repos;
-  // Fuentes de la línea de tiempo: los módulos de trámites (Sprint 7) y obra (Sprint 8) suman la suya acá.
   // Adaptador hacia proyectos, contactos y loteos: lo que el presupuesto muestra del proyecto (y el PDF).
   const datosProyecto: ConsultaProyectos = {
     datos: async (id) => {
@@ -263,6 +307,8 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     new FuenteHitos(hitos),
     new FuentePresupuestos(repos.presupuestos),
     new FuenteCertificados(consultaPresupuestos, repos.certificados),
+    new FuenteTramites(repos.tramites),
+    new FuentePlanos(repos.planos),
   ];
   const casosContactos = { listar: new ListarContactos(contactos), guardar: new GuardarContacto(contactos) };
   const proyectos = {
@@ -313,6 +359,48 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
       s.pdfCertificado ?? new PdfkitCertificados(),
     ),
   };
+  // Adaptador hacia proyectos: trámites y planos solo necesitan el nombre de la obra.
+  const nombresDeProyectos = {
+    nombre: async (id: number) => (await rp.obtener(id))?.proyecto.nombre ?? null,
+  };
+  const dependenciasTramites = {
+    plantillas: repos.plantillasTramite,
+    tramites: repos.tramites,
+    proyectos: nombresDeProyectos,
+    reloj,
+  };
+  const tramites = {
+    plantillas: new ListarPlantillasTramite(dependenciasTramites),
+    crearPlantilla: new CrearPlantillaTramite(dependenciasTramites),
+    guardarPlantilla: new GuardarPlantillaTramite(dependenciasTramites),
+    cargarIniciales: new CargarPlantillasIniciales(dependenciasTramites),
+    delProyecto: new TramitesDelProyecto(dependenciasTramites),
+    crear: new CrearTramite(dependenciasTramites),
+    ver: new VerTramite(dependenciasTramites),
+    guardar: new GuardarTramite(dependenciasTramites),
+    cambiarEstado: new CambiarEstadoTramite(dependenciasTramites),
+    borrar: new BorrarTramite(dependenciasTramites),
+    vencimientos: new VerVencimientos(dependenciasTramites),
+  };
+  const dependenciasPlanos = {
+    planos: repos.planos,
+    archivos: almacenamientoObra,
+    proyectos: nombresDeProyectos,
+    reloj,
+  };
+  const planos = {
+    delProyecto: new PlanosDelProyecto(dependenciasPlanos),
+    crear: new CrearPlano(dependenciasPlanos),
+    ver: new VerPlano(dependenciasPlanos),
+    editar: new EditarPlano(dependenciasPlanos),
+    subirVersion: new SubirVersionPlano(dependenciasPlanos),
+    cambiarEstado: new CambiarEstadoVersionPlano(dependenciasPlanos),
+  };
+  const archivosObra = {
+    subir: new SubirArchivoDeObra(almacenamientoObra),
+    subirPlano: new SubirPlanoPdf(almacenamientoObra),
+    leer: new LeerArchivoDeObra(almacenamientoObra),
+  };
   const indices = {
     ver: new VerIndices(ri),
     guardarValor: new GuardarValorIndice(ri, reloj),
@@ -351,15 +439,14 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
       listar: new ListarConsultas(repos.consultas),
     },
     fotos: { subir: new SubirFoto(almacenamiento), almacenamiento },
-    archivosObra: {
-      subir: new SubirArchivoDeObra(almacenamientoObra),
-      leer: new LeerArchivoDeObra(almacenamientoObra),
-    },
+    archivosObra,
     contactos: casosContactos,
     proyectos,
     presupuestos,
     indices,
     obra,
+    tramites,
+    planos,
 
     /** Sin base: carga los ejemplos y el usuario de desarrollo (si está en .env). */
     async preparar() {
@@ -369,6 +456,19 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
       await cargarPresupuestoEjemplo(ri, presupuestos, fechaEnArgentina(reloj.ahora()));
       await cargarObraEjemplo(
         { ...presupuestos, ...obra, guardarContacto: casosContactos.guardar },
+        fechaEnArgentina(reloj.ahora()),
+      );
+      await cargarTramitesYPlanosEjemplo(
+        {
+          cargarIniciales: tramites.cargarIniciales,
+          crearTramite: tramites.crear,
+          guardarTramite: tramites.guardar,
+          cambiarEstadoTramite: tramites.cambiarEstado,
+          subirPlano: archivosObra.subirPlano,
+          crearPlano: planos.crear,
+          subirVersion: planos.subirVersion,
+          cambiarEstadoPlano: planos.cambiarEstado,
+        },
         fechaEnArgentina(reloj.ahora()),
       );
       if (config.USUARIO_DESARROLLO_EMAIL && config.USUARIO_DESARROLLO_CONTRASENA) {

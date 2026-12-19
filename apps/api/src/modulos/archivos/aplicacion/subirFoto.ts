@@ -8,6 +8,7 @@ import { detectarFormato, FORMATOS_FOTO } from "./formatos.ts";
 export interface Almacenamiento {
   guardar(nombre: string, bytes: Buffer): Promise<void>;
   leer(nombre: string): Promise<Buffer | null>;
+  existe(nombre: string): Promise<boolean>;
 }
 
 export const TAMANO_MAXIMO_FOTO = 8 * 1024 * 1024;

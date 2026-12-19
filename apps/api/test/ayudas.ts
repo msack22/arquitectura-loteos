@@ -14,6 +14,11 @@ import { HitosEnMemoria, ProyectosEnMemoria } from "../src/modulos/proyectos/inf
 import { IndicesEnMemoria } from "../src/modulos/indices/infraestructura/repositorios.ts";
 import { PresupuestosEnMemoria } from "../src/modulos/presupuestos/infraestructura/memoria.ts";
 import { CertificadosEnMemoria, GastosEnMemoria } from "../src/modulos/obra/infraestructura/memoria.ts";
+import { PlanosEnMemoria } from "../src/modulos/planos/infraestructura/repositorios.ts";
+import {
+  PlantillasTramiteEnMemoria,
+  TramitesEnMemoria,
+} from "../src/modulos/tramites/infraestructura/memoria.ts";
 
 export const HOY = "2026-12-16";
 export const config = cargarConfig({ NODE_ENV: "test", LOG_LEVEL: "silent" });
@@ -31,6 +36,9 @@ export class AlmacenamientoDePrueba implements Almacenamiento {
   }
   async leer(nombre: string) {
     return this.archivos.get(nombre) ?? null;
+  }
+  async existe(nombre: string) {
+    return this.archivos.has(nombre);
   }
 }
 
@@ -51,6 +59,9 @@ export async function crearAppDePrueba() {
     presupuestos: new PresupuestosEnMemoria(),
     gastos: new GastosEnMemoria(),
     certificados: new CertificadosEnMemoria(),
+    plantillasTramite: new PlantillasTramiteEnMemoria(),
+    tramites: new TramitesEnMemoria(),
+    planos: new PlanosEnMemoria(),
   };
   for (const rol of ["admin", "arquitectura", "ventas", "cliente"] as Rol[]) {
     await repositorios.usuarios.crear({

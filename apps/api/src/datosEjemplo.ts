@@ -4,9 +4,24 @@ import {
   ListaPropiedadesSchema,
   LoteoGeoJSONSchema,
   type EtapaClave,
+  type GuardarTramite as DatosTramite,
+  type Tramite,
   type UsuarioSesion,
 } from "@asociados/shared";
+import PDFDocument from "pdfkit";
 import { sumarDias } from "./compartido/reloj.ts";
+import type { SubirPlanoPdf } from "./modulos/archivos/aplicacion/archivosDeObra.ts";
+import type {
+  CambiarEstadoVersionPlano,
+  CrearPlano,
+  SubirVersionPlano,
+} from "./modulos/planos/aplicacion/casosDeUso.ts";
+import type {
+  CambiarEstadoTramite,
+  CargarPlantillasIniciales,
+  CrearTramite,
+  GuardarTramite,
+} from "./modulos/tramites/aplicacion/casosDeUso.ts";
 import type { GuardarContacto } from "./modulos/contactos/aplicacion/casosDeUso.ts";
 import type { ImportarPlano } from "./modulos/loteos/aplicacion/casosDeUso.ts";
 import type { RepositorioPropiedades } from "./modulos/propiedades/aplicacion/puertos.ts";
@@ -300,4 +315,133 @@ export async function cargarObraEjemplo(
     ],
     null,
   );
+}
+
+/**
+ * Un plano inventado (dos hojas A3 apaisadas): alcanza para probar el visor. No es un proyecto real del estudio.
+ * `variante` 2 agrega un local, para que las versiones se distingan.
+ */
+export function planoDeEjemplo(titulo: string, variante: 1 | 2): Promise<Buffer> {
+  const doc = new PDFDocument({ size: "A3", layout: "landscape", margin: 40, info: { Title: titulo } });
+  const partes: Buffer[] = [];
+  doc.on("data", (b: Buffer) => partes.push(b));
+  const listo = new Promise<Buffer>((resolve) => doc.on("end", () => resolve(Buffer.concat(partes))));
+  const rotulo = (hoja: string) => {
+    doc.lineWidth(1).rect(870, 680, 280, 100).stroke("#3b3b3a");
+    doc.font("Helvetica-Bold").fontSize(12).fillColor("#b30d09").text("ASOCIADOS", 885, 692);
+    doc.font("Helvetica").fontSize(10).fillColor("#3b3b3a").text(`${titulo} · ${hoja}`, 885, 712);
+    doc
+      .fontSize(8)
+      .fillColor("#6f6f6e")
+      .text(`Versión ${variante} · Plano de ejemplo, no es un proyecto real`, 885, 732);
+  };
+  const local = (x: number, y: number, w: number, h: number, nombre: string) => {
+    doc.lineWidth(6).rect(x, y, w, h).stroke("#3b3b3a");
+    doc
+      .font("Helvetica")
+      .fontSize(14)
+      .fillColor("#3b3b3a")
+      .text(nombre, x, y + h / 2 - 8, { width: w, align: "center" });
+  };
+  local(120, 120, 320, 240, "Estar - comedor");
+  local(440, 120, 200, 240, "Cocina");
+  local(120, 360, 240, 200, "Dormitorio 1");
+  local(360, 360, 140, 200, "Baño");
+  if (variante === 2) local(640, 120, 220, 240, "Quincho");
+  rotulo("Planta baja");
+  doc.addPage();
+  doc.lineWidth(4).moveTo(120, 560).lineTo(860, 560).stroke("#3b3b3a");
+  doc.lineWidth(3).rect(160, 300, 560, 260).stroke("#3b3b3a");
+  doc.moveTo(140, 300).lineTo(440, 160).lineTo(740, 300).stroke("#3b3b3a");
+  doc.font("Helvetica").fontSize(14).fillColor("#3b3b3a").text("Corte A-A", 160, 590);
+  rotulo("Corte");
+  doc.end();
+  return listo;
+}
+
+/** Trámites de Gualeguaychú y dos planos para el proyecto de ejemplo (todo inventado). */
+export async function cargarTramitesYPlanosEjemplo(
+  casos: {
+    cargarIniciales: CargarPlantillasIniciales;
+    crearTramite: CrearTramite;
+    guardarTramite: GuardarTramite;
+    cambiarEstadoTramite: CambiarEstadoTramite;
+    subirPlano: SubirPlanoPdf;
+    crearPlano: CrearPlano;
+    subirVersion: SubirVersionPlano;
+    cambiarEstadoPlano: CambiarEstadoVersionPlano;
+  },
+  hoy: string,
+) {
+  const proyectoId = 1;
+  const plantillas = await casos.cargarIniciales.ejecutar(SISTEMA);
+  const plantilla = (nombre: string) => plantillas.find((p) => p.nombre === nombre)!.id;
+  const estado = async (t: Tramite, e: Tramite["estado"], dias: number, nota: string | null = null) =>
+    casos.cambiarEstadoTramite.ejecutar(SISTEMA, t.id, {
+      revision: t.revision,
+      estado: e,
+      fecha: sumarDias(hoy, dias),
+      nota,
+    });
+  const datos = (t: Tramite, cambios: Partial<DatosTramite>) =>
+    casos.guardarTramite.ejecutar(SISTEMA, t.id, {
+      revision: t.revision,
+      expediente: t.expediente,
+      vence_el: t.vence_el,
+      tasa: t.tasa,
+      tasa_pagada_el: t.tasa_pagada_el,
+      requisitos: t.requisitos,
+      documentos: t.documentos,
+      nota: t.nota,
+      ...cambios,
+    });
+
+  let visado = await casos.crearTramite.ejecutar(SISTEMA, proyectoId, {
+    plantilla_id: plantilla("Visado de planos y honorarios"),
+  });
+  visado = await datos(visado, { requisitos: visado.requisitos.map((r) => ({ ...r, listo: true })) });
+  visado = await estado(visado, "presentado", -40);
+  await estado(visado, "aprobado", -30);
+
+  let permiso = await casos.crearTramite.ejecutar(SISTEMA, proyectoId, {
+    plantilla_id: plantilla("Legajo a construir y permiso de obra"),
+  });
+  permiso = await datos(permiso, {
+    expediente: "EJ-0001/2026",
+    requisitos: permiso.requisitos.map((r, i) => ({ ...r, listo: i < 4 })),
+  });
+  permiso = await estado(permiso, "presentado", -20);
+  permiso = await estado(permiso, "observado", -8, "Pidieron corregir la planilla de iluminación (ejemplo).");
+  permiso = await estado(permiso, "presentado", -3);
+  await datos(permiso, { vence_el: sumarDias(hoy, 10) });
+
+  const tasa = await casos.crearTramite.ejecutar(SISTEMA, proyectoId, {
+    plantilla_id: plantilla("Liquidación de derechos de edificación"),
+  });
+  await datos(tasa, { tasa: { moneda: "ARS", monto: 350_000 }, vence_el: sumarDias(hoy, -2) });
+
+  const subir = async (titulo: string, variante: 1 | 2) =>
+    (await casos.subirPlano.ejecutar(SISTEMA, await planoDeEjemplo(titulo, variante))).archivo;
+  let municipal = await casos.crearPlano.ejecutar(SISTEMA, proyectoId, {
+    nombre: "Plano municipal",
+    categoria: "municipal",
+    archivo: await subir("Plano municipal", 1),
+    nota: "Primera presentación (ejemplo).",
+  });
+  municipal = await casos.cambiarEstadoPlano.ejecutar(SISTEMA, municipal.id, 1, {
+    revision: municipal.revision,
+    estado: "visado",
+    fecha: sumarDias(hoy, -30),
+  });
+  await casos.subirVersion.ejecutar(SISTEMA, municipal.id, {
+    revision: municipal.revision,
+    archivo: await subir("Plano municipal", 2),
+    nota: "Agrega el quincho (ejemplo).",
+  });
+  await casos.crearPlano.ejecutar(SISTEMA, proyectoId, {
+    nombre: "Estructura",
+    categoria: "estructura",
+    archivo: await subir("Estructura", 1),
+    nota: null,
+  });
 }

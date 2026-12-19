@@ -12,10 +12,14 @@ import { Ingresar } from "./paginas/Ingresar";
 import { Loteo } from "./paginas/Loteo";
 import { Loteos } from "./paginas/Loteos";
 import { Obra } from "./paginas/Obra";
+import { Plano } from "./paginas/Plano";
+import { PlantillasTramite } from "./paginas/PlantillasTramite";
 import { Presupuesto } from "./paginas/Presupuesto";
 import { Propiedades } from "./paginas/Propiedades";
 import { Proyecto } from "./paginas/Proyecto";
 import { Proyectos } from "./paginas/Proyectos";
+import { Tramite } from "./paginas/Tramite";
+import { Tramites } from "./paginas/Tramites";
 import { RequiereSesion } from "./RequiereSesion";
 
 /** Rutas bajo /panel. Se cargan aparte: quien visita el sitio público no baja el código del panel. */
@@ -44,6 +48,10 @@ export default function RutasPanel() {
         <Route path="presupuestos/:id" element={<Presupuesto />} />
         <Route path="presupuestos/:id/obra" element={<Obra />} />
         <Route path="certificados/:id" element={<Certificado />} />
+        <Route path="tramites" element={<Tramites />} />
+        <Route path="tramites/plantillas" element={<PlantillasTramite />} />
+        <Route path="tramites/:id" element={<Tramite />} />
+        <Route path="planos/:id" element={<Plano />} />
         <Route path="indices" element={<Indices />} />
         <Route path="contactos" element={<Contactos />} />
         <Route path="*" element={<Inicio />} />

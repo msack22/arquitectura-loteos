@@ -43,4 +43,4 @@ sin salir del cupo gratis, y cómo pasar el plano del agrimensor a GeoJSON: [doc
 
 Documentación: [arquitectura](docs/ARQUITECTURA.md) · [seguridad](docs/SEGURIDAD.md) · [mapa 3D](docs/MAPA-3D.md).
 
-> Estado: Sprint 6 (gastos, tablero presupuestado contra real y certificados de avance con PDF; antes: presupuestos con versiones, actualización por ICC/CAC, comparación y PDF; proyectos, etapas, honorarios, cobros, línea de tiempo y contactos). Los datos de ejemplo son inventados.
+> Estado: Sprint 7 (trámites desde plantillas por municipio con avisos de vencimiento, y planos en PDF con versiones y visor; antes: gastos, tablero presupuestado contra real y certificados de avance con PDF; presupuestos con versiones, actualización por ICC/CAC, comparación y PDF; proyectos, etapas, honorarios, cobros, línea de tiempo y contactos). Los datos de ejemplo son inventados.

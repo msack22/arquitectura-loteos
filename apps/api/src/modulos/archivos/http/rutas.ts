@@ -3,8 +3,10 @@ import { noEncontrado } from "../../../compartido/errores.ts";
 import { requiereSesion } from "../../auth/http/autenticacion.ts";
 import {
   TAMANO_MAXIMO_ARCHIVO_OBRA,
+  TAMANO_MAXIMO_PLANO,
   type LeerArchivoDeObra,
   type SubirArchivoDeObra,
+  type SubirPlanoPdf,
 } from "../aplicacion/archivosDeObra.ts";
 import {
   NOMBRE_FOTO,
@@ -17,7 +19,7 @@ import {
 export function rutasArchivos(
   subir: SubirFoto,
   almacenamiento: Almacenamiento,
-  obra: { subir: SubirArchivoDeObra; leer: LeerArchivoDeObra },
+  obra: { subir: SubirArchivoDeObra; subirPlano: SubirPlanoPdf; leer: LeerArchivoDeObra },
 ) {
   return async (app: FastifyInstance) => {
     app.post("/api/panel/fotos", { preHandler: requiereSesion }, async (request, reply) => {
@@ -45,6 +47,13 @@ export function rutasArchivos(
       if (!archivo) throw noEncontrado("No llegó ningún archivo.");
       const bytes = await archivo.toBuffer();
       return reply.status(201).send(await obra.subir.ejecutar(request.sesion?.usuario ?? null, bytes));
+    });
+
+    app.post("/api/panel/archivos/planos", { preHandler: requiereSesion }, async (request, reply) => {
+      const archivo = await request.file({ limits: { fileSize: TAMANO_MAXIMO_PLANO, files: 1, fields: 0 } });
+      if (!archivo) throw noEncontrado("No llegó ningún archivo.");
+      const bytes = await archivo.toBuffer();
+      return reply.status(201).send(await obra.subirPlano.ejecutar(request.sesion?.usuario ?? null, bytes));
     });
 
     app.get("/api/panel/archivos/obra/:nombre", { preHandler: requiereSesion }, async (request, reply) => {

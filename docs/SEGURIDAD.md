@@ -86,6 +86,10 @@ Ley 25.326 de Protección de Datos Personales (Argentina): se recolecta lo míni
 - **Comprobantes y fotos de obra (Sprint 6):** carpeta separada de las fotos públicas y **solo con sesión** de
   administración o arquitectura (`/api/panel/archivos/obra/…`, `cache-control: private`). Tipo por bytes iniciales
   (JPG, PNG, WebP o PDF), hasta 10 MB, nombre generado; las rutas solo aceptan nombres con ese formato.
+- **Planos y documentos de trámites (Sprint 7):** mismo almacenamiento privado y misma ruta con sesión que los
+  archivos de obra. Los planos se aceptan solo si empiezan como PDF, hasta 40 MB. El visor usa pdf.js servido por el
+  propio sitio (worker incluido, sin CDN), dibuja en un canvas y no ejecuta scripts ni formularios XFA del PDF. Una
+  versión nueva solo se acepta si su PDF ya está subido (la API lo comprueba).
 - **Archivos (planos PDF, comprobantes):** bucket **privado**; se sirven con URLs firmadas que vencen en minutos;
   se valida tipo real (bytes iniciales, no solo la extensión) y tamaño; nombres generados por el sistema.
 - **Asistente:** herramientas de solo lectura sobre datos publicados; el texto de la persona y de las herramientas es

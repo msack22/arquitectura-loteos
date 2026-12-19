@@ -1,0 +1,58 @@
+.visor {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  background: var(--superficie);
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--borde);
+  background: var(--tabla-cabecera);
+  font-size: 14px;
+}
+.grupo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.grupo span {
+  white-space: nowrap;
+}
+.descarga {
+  color: var(--marca);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 6px 8px;
+}
+[data-tema="oscuro"] .descarga {
+  color: var(--marca-vivo);
+}
+/* La hoja se desplaza en los dos sentidos cuando se acerca. Fondo gris: el papel se distingue. */
+.hoja {
+  overflow: auto;
+  max-height: 75vh;
+  min-height: 240px;
+  background: var(--gris-200);
+  padding: 0;
+}
+[data-tema="oscuro"] .hoja {
+  background: var(--gris-800);
+}
+.lienzo {
+  display: block;
+  margin: 0 auto;
+  background: #fff;
+}
+.mensaje {
+  padding: 24px;
+  margin: 0;
+  color: var(--texto-suave);
+}

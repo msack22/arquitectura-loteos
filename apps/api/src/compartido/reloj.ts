@@ -17,9 +17,5 @@ const formatoFecha = new Intl.DateTimeFormat("en-CA", {
 /** AAAA-MM-DD del día en Argentina (las reservas vencen por día, no por hora UTC). */
 export const fechaEnArgentina = (instante: Date) => formatoFecha.format(instante);
 
-/** Suma días a una fecha AAAA-MM-DD. */
-export function sumarDias(fecha: string, dias: number): string {
-  const d = new Date(`${fecha}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + dias);
-  return d.toISOString().slice(0, 10);
-}
+/** Suma días a una fecha AAAA-MM-DD (la misma función que usa el panel). */
+export { sumarDias } from "@asociados/shared";

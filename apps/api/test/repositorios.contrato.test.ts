@@ -28,6 +28,17 @@ import { HitosEnMemoria, ProyectosEnMemoria } from "../src/modulos/proyectos/inf
 import { IndicesEnMemoria, IndicesPostgres } from "../src/modulos/indices/infraestructura/repositorios.ts";
 import { PresupuestosEnMemoria } from "../src/modulos/presupuestos/infraestructura/memoria.ts";
 import { PresupuestosPostgres } from "../src/modulos/presupuestos/infraestructura/postgres.ts";
+import { PlanosEnMemoria, PlanosPostgres } from "../src/modulos/planos/infraestructura/repositorios.ts";
+import type { PlanoGuardado } from "../src/modulos/planos/dominio/plano.ts";
+import type { TramiteGuardado } from "../src/modulos/tramites/dominio/tramite.ts";
+import {
+  PlantillasTramiteEnMemoria,
+  TramitesEnMemoria,
+} from "../src/modulos/tramites/infraestructura/memoria.ts";
+import {
+  PlantillasTramitePostgres,
+  TramitesPostgres,
+} from "../src/modulos/tramites/infraestructura/postgres.ts";
 import type { VersionGuardada } from "../src/modulos/presupuestos/dominio/presupuesto.ts";
 import { HitosPostgres, ProyectosPostgres } from "../src/modulos/proyectos/infraestructura/postgres.ts";
 import type { CertificadoGuardado } from "../src/modulos/obra/dominio/certificado.ts";
@@ -534,6 +545,139 @@ function contrato(nombre: string, crear: () => Promise<Repositorios>) {
       expect(await r.certificados.obtener(segundo)).toBeNull();
       expect(await r.certificados.listar(99999)).toEqual([]);
     });
+
+    async function proyectoNuevo() {
+      const cliente = await r.contactos.crear({
+        tipo: "cliente",
+        nombre: "Cliente",
+        telefono: null,
+        email: null,
+        cuit: null,
+        notas: null,
+      });
+      return r.proyectos.crear(
+        {
+          nombre: "Casa",
+          cliente_id: cliente.id,
+          ubicacion: { tipo: "direccion", direccion: "Calle Falsa 123", localidad: "Gualeguaychú" },
+          tipo_obra: "vivienda",
+          superficie_m2: null,
+          estado: "activo",
+          honorario_total: null,
+          notas: null,
+        },
+        etapasIniciales(),
+        "2026-12-01T12:00:00.000Z",
+      );
+    }
+
+    it("plantillas de trámite: crea, lista por municipio y guarda con revisión", async () => {
+      const base = {
+        nombre: "Permiso",
+        ente: "Obras Privadas",
+        descripcion: null,
+        requisitos: ["Planos", "Planillas"],
+        vigencia_dias: 365,
+        activa: true,
+      };
+      const g = await r.plantillasTramite.crear({ ...base, municipio: "Gualeguaychú" });
+      const a = await r.plantillasTramite.crear({ ...base, municipio: "Concepción del Uruguay" });
+      expect((await r.plantillasTramite.listar()).map((p) => p.id)).toEqual([a, g]);
+      expect(await r.plantillasTramite.obtener(g)).toEqual({
+        ...base,
+        municipio: "Gualeguaychú",
+        id: g,
+        revision: 1,
+      });
+      expect(await r.plantillasTramite.guardar(g, 2, { ...base, municipio: "X" })).toBe(false);
+      expect(
+        await r.plantillasTramite.guardar(g, 1, { ...base, municipio: "Gualeguaychú", activa: false }),
+      ).toBe(true);
+      expect(await r.plantillasTramite.obtener(g)).toMatchObject({ activa: false, revision: 2 });
+      expect(await r.plantillasTramite.obtener(9999)).toBeNull();
+    });
+
+    it("trámites: crea, guarda con revisión, lista los que vencen y borra", async () => {
+      const proyectoId = await proyectoNuevo();
+      const t: Omit<TramiteGuardado, "id"> = {
+        proyecto_id: proyectoId,
+        plantilla_id: null,
+        revision: 1,
+        municipio: "Gualeguaychú",
+        nombre: "Permiso de obra",
+        ente: "Obras Privadas",
+        descripcion: null,
+        vigencia_dias: 30,
+        estado: "presentado",
+        expediente: "EXP-1",
+        presentado_el: "2026-12-01",
+        vence_el: "2026-12-20",
+        resuelto_el: null,
+        tasa: { moneda: "ARS", monto: 150000.5 },
+        tasa_pagada_el: "2026-12-02",
+        requisitos: [{ texto: "Planos", listo: true }],
+        documentos: ["0b6f3d4e-7a1c-4c2e-9f3a-123456789abc.pdf"],
+        historial: [{ estado: "presentado", fecha: "2026-12-01", por: "Persona", nota: null }],
+        nota: "Nota",
+        creado_por: "Persona",
+        creado_el: "2026-12-01T12:00:00.000Z",
+      };
+      const id = await r.tramites.crear(t);
+      const cerrado = await r.tramites.crear({ ...t, estado: "aprobado", vence_el: "2026-12-10" });
+      await r.tramites.crear({ ...t, vence_el: "2027-03-01" });
+      expect(await r.tramites.obtener(id)).toEqual({ ...t, id });
+      expect((await r.tramites.listarDeProyecto(proyectoId)).length).toBe(3);
+      expect((await r.tramites.listarPorVencer("2026-12-31")).map((x) => x.id)).toEqual([id]);
+      expect(cerrado).toBeGreaterThan(id);
+
+      const editado = { ...t, id, revision: 2, estado: "observado" as const, tasa: null, vence_el: null };
+      expect(await r.tramites.guardar(5, editado)).toBe(false);
+      expect(await r.tramites.guardar(1, editado)).toBe(true);
+      expect(await r.tramites.obtener(id)).toEqual(editado);
+      expect(await r.tramites.listarPorVencer("2026-12-31")).toEqual([]);
+      expect(await r.tramites.borrar(id, 1)).toBe(false);
+      expect(await r.tramites.borrar(id, 2)).toBe(true);
+      expect(await r.tramites.obtener(id)).toBeNull();
+    });
+
+    it("planos: crea con su versión, guarda versiones con revisión", async () => {
+      const proyectoId = await proyectoNuevo();
+      const version = {
+        numero: 1,
+        archivo: "0b6f3d4e-7a1c-4c2e-9f3a-123456789abc.pdf",
+        estado: "borrador" as const,
+        nota: null,
+        subida_por: "Persona",
+        subida_el: "2026-12-01T12:00:00.000Z",
+        estado_el: null,
+        estado_por: null,
+      };
+      const p: Omit<PlanoGuardado, "id"> = {
+        proyecto_id: proyectoId,
+        revision: 1,
+        nombre: "Planta baja",
+        categoria: "arquitectura",
+        versiones: [version],
+        creado_por: "Persona",
+        creado_el: "2026-12-01T12:00:00.000Z",
+      };
+      const id = await r.planos.crear(p);
+      expect(await r.planos.obtener(id)).toEqual({ ...p, id });
+      const nuevo: PlanoGuardado = {
+        ...p,
+        id,
+        revision: 2,
+        versiones: [
+          { ...version, estado: "visado", estado_el: "2026-12-05", estado_por: "Persona" },
+          { ...version, numero: 2, archivo: "1b6f3d4e-7a1c-4c2e-9f3a-123456789abc.pdf" },
+        ],
+      };
+      expect(await r.planos.guardar(3, nuevo)).toBe(false);
+      expect(await r.planos.guardar(1, nuevo)).toBe(true);
+      expect(await r.planos.obtener(id)).toEqual(nuevo);
+      expect((await r.planos.listarDeProyecto(proyectoId)).map((x) => x.id)).toEqual([id]);
+      expect(await r.planos.listarDeProyecto(99999)).toEqual([]);
+    });
   });
 }
 
@@ -550,6 +694,9 @@ contrato("memoria", async () => ({
   presupuestos: new PresupuestosEnMemoria(),
   gastos: new GastosEnMemoria(),
   certificados: new CertificadosEnMemoria(),
+  plantillasTramite: new PlantillasTramiteEnMemoria(),
+  tramites: new TramitesEnMemoria(),
+  planos: new PlanosEnMemoria(),
 }));
 
 describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
@@ -564,7 +711,7 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
     await pool.query(
       `TRUNCATE usuarios, sesiones, propiedades, loteos, lotes, historial_lotes, consultas, contactos, proyectos,
        etapas_proyecto, cobros_honorarios, hitos_proyecto, indices, tipos_cambio, presupuestos,
-       presupuesto_versiones, gastos, certificados RESTART IDENTITY CASCADE`,
+       presupuesto_versiones, gastos, certificados, plantillas_tramite, tramites, planos RESTART IDENTITY CASCADE`,
     );
     return {
       usuarios: new UsuariosPostgres(pool),
@@ -579,6 +726,9 @@ describe.skipIf(!URL_PRUEBA)("con Postgres + PostGIS", () => {
       presupuestos: new PresupuestosPostgres(pool),
       gastos: new GastosPostgres(pool),
       certificados: new CertificadosPostgres(pool),
+      plantillasTramite: new PlantillasTramitePostgres(pool),
+      tramites: new TramitesPostgres(pool),
+      planos: new PlanosPostgres(pool),
     };
   });
 

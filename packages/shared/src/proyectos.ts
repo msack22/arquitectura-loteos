@@ -284,6 +284,8 @@ export const TIPOS_EVENTO = [
   "hito",
   "presupuesto",
   "certificado",
+  "tramite",
+  "plano",
 ] as const;
 export const TipoEventoSchema = z.enum(TIPOS_EVENTO);
 export type TipoEvento = z.infer<typeof TipoEventoSchema>;

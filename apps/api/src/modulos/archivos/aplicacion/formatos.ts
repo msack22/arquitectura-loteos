@@ -21,7 +21,7 @@ const WEBP: Formato = {
   es: (b) =>
     b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP",
 };
-const PDF: Formato = {
+export const PDF: Formato = {
   ext: "pdf",
   tipo: "application/pdf",
   es: (b) => b.subarray(0, 5).toString("latin1") === "%PDF-",

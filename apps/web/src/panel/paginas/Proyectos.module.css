@@ -560,3 +560,161 @@
     display: none;
   }
 }
+
+/* Trámites y planos (Sprint 7) */
+.chip[data-estado="presentado"],
+.chip[data-estado="visado"] {
+  color: var(--texto-reservado);
+}
+.chip[data-estado="observado"] {
+  color: var(--texto-vendido);
+}
+.chip[data-estado="conforme_a_obra"] {
+  color: var(--texto-disponible);
+}
+.chip[data-estado="no_corresponde"] {
+  color: var(--texto-suave);
+}
+[data-tema="oscuro"] .chip[data-estado="presentado"],
+[data-tema="oscuro"] .chip[data-estado="visado"] {
+  color: #ffd27a;
+}
+[data-tema="oscuro"] .chip[data-estado="observado"] {
+  color: #ff8a80;
+}
+[data-tema="oscuro"] .chip[data-estado="conforme_a_obra"] {
+  color: #7fdc9b;
+}
+.linea li[data-tipo="tramite"]::before {
+  border-color: var(--marca);
+  background: var(--superficie);
+}
+.linea li[data-tipo="plano"]::before {
+  border-color: var(--gris-600);
+  background: var(--gris-600);
+}
+/* Aviso de vencimiento: texto + color (no solo color). */
+.aviso {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.aviso[data-aviso="vencido"] {
+  color: var(--texto-vendido);
+}
+.aviso[data-aviso="por_vencer"] {
+  color: var(--texto-reservado);
+}
+.avisoGrande {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: var(--radio-m);
+  border-left: 4px solid var(--texto-reservado);
+  background: var(--superficie);
+  font-weight: 600;
+}
+.avisoGrande[data-aviso="vencido"] {
+  border-left-color: var(--texto-vendido);
+}
+[data-tema="oscuro"] .aviso[data-aviso="vencido"] {
+  color: #ff8a80;
+}
+[data-tema="oscuro"] .aviso[data-aviso="por_vencer"] {
+  color: #ffd27a;
+}
+.datosTramite {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.datosTramite dt {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+.datosTramite dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+}
+.subtitulo {
+  margin: 20px 0 10px;
+  font-size: 15px;
+}
+.requisitos {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.requisitos li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.requisitos label,
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  cursor: pointer;
+}
+.requisitos input,
+.casilla input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--marca);
+}
+.filaAgregar {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.filaAgregar > :first-child {
+  flex: 1;
+}
+.plantillas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.plantillas [data-activa="false"] {
+  opacity: 0.7;
+}
+.cabeceraPlantilla {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.cabeceraPlantilla h2 {
+  margin-bottom: 2px;
+}
+.listaRequisitos {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+.accionesFila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+tr[aria-current="true"] > td {
+  background: var(--activo-fondo);
+}
+@media (max-width: 640px) {
+  .datosTramite {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .filaAgregar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

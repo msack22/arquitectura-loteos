@@ -22,7 +22,12 @@ export function BarraLateral({ grupos, pie }: { grupos: GrupoNavegacion[]; pie?:
                   aria-current={e.activo ? "page" : undefined}
                 >
                   {e.etiqueta}
-                  {e.contador ? <span className={estilos.contador}>{e.contador}</span> : null}
+                  {e.contador ? (
+                    <span className={estilos.contador}>
+                      {e.contador}
+                      <span className="solo-lectores"> pendientes</span>
+                    </span>
+                  ) : null}
                 </Link>
               </li>
             ))}

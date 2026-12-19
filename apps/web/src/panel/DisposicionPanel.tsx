@@ -6,6 +6,7 @@ import { Boton } from "../componentes/Boton";
 import { ImagenMarca } from "../componentes/ImagenMarca";
 import { SelectorTema } from "../componentes/SelectorTema";
 import { useSalir, useSesion } from "../datos/sesion";
+import { useVencimientos } from "../datos/tramites";
 import { useTema } from "../hooks/useTema";
 import estilos from "./Panel.module.css";
 
@@ -15,6 +16,7 @@ const GRUPOS: (GrupoNavegacion & { roles: readonly Rol[] })[] = [
     roles: ROLES_ARQUITECTURA,
     enlaces: [
       { etiqueta: "Proyectos", href: "/panel/proyectos" },
+      { etiqueta: "Trámites", href: "/panel/tramites" },
       { etiqueta: "Contactos", href: "/panel/contactos" },
       { etiqueta: "Índices", href: "/panel/indices" },
     ],
@@ -46,9 +48,15 @@ export function DisposicionPanel() {
 
   // Cada persona ve solo las secciones de su rol (la API igual controla los permisos).
   const rol = sesion?.usuario.rol;
+  // Avisos de vencimiento: el número al lado de "Trámites" (solo para quien ve trámites).
+  const vencimientos = useVencimientos(!!rol && ROLES_ARQUITECTURA.includes(rol)).data?.length ?? 0;
   const grupos = GRUPOS.filter((g) => rol && g.roles.includes(rol)).map(({ titulo, enlaces }) => ({
     titulo,
-    enlaces: enlaces.map((e) => ({ ...e, activo: pathname.startsWith(e.href) })),
+    enlaces: enlaces.map((e) => ({
+      ...e,
+      activo: pathname.startsWith(e.href),
+      contador: e.href === "/panel/tramites" ? vencimientos : undefined,
+    })),
   }));
 
   return (

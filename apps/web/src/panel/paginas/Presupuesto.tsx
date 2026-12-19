@@ -37,7 +37,7 @@ import {
   useVersion,
 } from "../../datos/presupuestos";
 import { numero } from "../formularioPropiedad";
-import { fechaCorta, hoyEnArgentina } from "../proyectos/presentacion";
+import { diaDeInstante, fechaCorta, hoyEnArgentina } from "../proyectos/presentacion";
 import estilos from "../Panel.module.css";
 import propio from "./Proyectos.module.css";
 
@@ -189,7 +189,7 @@ function EstadoDeVersion({
       </h2>
       <ul className={propio.listaSimple}>
         <li>
-          Creada el {fechaCorta(v.creada_el.slice(0, 10))} por {v.creada_por}. Precios al{" "}
+          Creada el {fechaCorta(diaDeInstante(v.creada_el))} por {v.creada_por}. Precios al{" "}
           {fechaCorta(v.fecha)}.
         </li>
         {v.origen && <li>{textoOrigen(v.origen)}</li>}

@@ -5,6 +5,7 @@ import {
   type Hito,
   textoDinero,
 } from "@asociados/shared";
+import { fechaEnArgentina } from "../../../compartido/reloj.ts";
 import { estaAtrasada, type Agregado } from "./proyecto.ts";
 
 const evento = (
@@ -15,7 +16,8 @@ const evento = (
 export function eventosDelProyecto(a: Agregado, hoy: string): EventoLineaDeTiempo[] {
   const lista = [
     evento({
-      fecha: a.proyecto.creado_el.slice(0, 10),
+      // El día en Argentina (de noche, en UTC ya es mañana).
+      fecha: fechaEnArgentina(new Date(a.proyecto.creado_el)),
       tipo: "proyecto_creado",
       titulo: "Proyecto cargado en el panel",
     }),
@@ -72,6 +74,8 @@ const ORDEN_TIPO: Record<EventoLineaDeTiempo["tipo"], number> = {
   cobro: 4,
   presupuesto: 5,
   certificado: 5,
+  tramite: 5,
+  plano: 5,
   etapa_prevista: 6,
 };
 
