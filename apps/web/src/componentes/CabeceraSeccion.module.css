@@ -1,0 +1,36 @@
+.rotulo {
+  margin: 0;
+  color: var(--marca);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.claro {
+  color: var(--blanco);
+}
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px 40px;
+  margin-bottom: 44px;
+}
+.titulo {
+  margin: 16px 0 0;
+  font-size: clamp(28px, 3.4vw, 40px);
+  line-height: 1.15;
+}
+.bajada {
+  max-width: 320px;
+  margin: 0;
+  color: var(--gris-400);
+  font-size: 11px;
+  line-height: 1.8;
+}
+@media (max-width: 650px) {
+  .cabecera {
+    margin-bottom: 30px;
+  }
+}

@@ -66,7 +66,13 @@ describe("configuración", () => {
 
   it("ignora valores con tipo incorrecto", async () => {
     window.ASOCIADOS_CONFIG = { googleMapsKey: 123, whatsapp: null };
-    expect(await cargarConfiguracion()).toEqual({ googleMapsKey: "", whatsapp: "" });
+    expect(await cargarConfiguracion()).toEqual({
+      googleMapsKey: "",
+      whatsapp: "",
+      email: "",
+      telefono: "",
+      direccion: "",
+    });
   });
 });
 

@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 import { Foto } from "./Foto";
-import { ImagenMarca } from "./ImagenMarca";
 import estilos from "./TarjetaPropiedad.module.css";
 
 export interface PropsTarjetaPropiedad {
@@ -55,29 +54,10 @@ export function TarjetaPropiedad({
         <div className={estilos.pie}>
           <strong className={estilos.precio}>{precio}</strong>
           <span className={estilos.ver} aria-hidden="true">
-            Ver ficha
+            Ver ficha ↗
           </span>
         </div>
       </div>
     </article>
-  );
-}
-
-interface PropsCategoria {
-  rotulo: string;
-  texto: string;
-  href: string;
-  foto: string;
-}
-
-export function TarjetaCategoria({ rotulo, texto, href, foto }: PropsCategoria) {
-  return (
-    <Link to={href} className={`${estilos.tarjeta} ${estilos.categoria}`}>
-      <ImagenMarca archivo={foto} alt="" className={estilos.imagenCategoria} />
-      <span className={estilos.cuerpo}>
-        <span className={estilos.rotulo}>{rotulo}</span>
-        <span className={estilos.textoCategoria}>{texto}</span>
-      </span>
-    </Link>
   );
 }

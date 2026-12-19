@@ -4,6 +4,10 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   font-family: var(--fuente);
@@ -59,7 +63,30 @@ textarea {
   }
 }
 
+/* Sitio público. :where() deja la especificidad en cero: los estilos de cada componente mandan. */
+:where(.sitio) .contenedor {
+  padding-inline: 20px;
+}
+:where(.sitio) :is(h1, h2) {
+  font-weight: 400;
+  letter-spacing: -0.04em;
+}
+:where(.sitio) h3 {
+  font-weight: 500;
+}
+:where(.sitio) [id] {
+  scroll-margin-top: calc(var(--alto-encabezado) + 12px);
+}
+@media (max-width: 650px) {
+  :where(.sitio) .contenedor {
+    padding-inline: 18px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   * {
     transition: none !important;
     animation: none !important;

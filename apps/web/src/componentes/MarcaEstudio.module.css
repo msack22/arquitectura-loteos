@@ -1,0 +1,29 @@
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+}
+.oscuro {
+  color: var(--gris-800);
+}
+.claro {
+  color: var(--blanco);
+}
+.iso {
+  width: 44px;
+  height: 35px;
+  flex: none;
+  background: currentColor;
+  mask: url("/marca/iso-grey.svg") center / contain no-repeat;
+}
+.nombre {
+  display: grid;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.nombre span:last-child {
+  font-weight: 300;
+}

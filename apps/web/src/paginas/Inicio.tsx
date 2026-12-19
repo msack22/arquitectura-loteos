@@ -1,111 +1,205 @@
-import { filtrosAParametros, OperacionSchema } from "@asociados/shared";
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { BotonLink } from "../componentes/Boton";
-import { Buscador } from "../componentes/Buscador";
+import { Buscador, type CriteriosBusqueda } from "../componentes/Buscador";
+import { CabeceraSeccion, Rotulo } from "../componentes/CabeceraSeccion";
+import { EnlaceContacto } from "../componentes/EnlaceContacto";
 import { ImagenMarca } from "../componentes/ImagenMarca";
-import { Pestanas } from "../componentes/Pestanas";
-import { TarjetaCategoria, TarjetaPropiedad } from "../componentes/TarjetaPropiedad";
+import { TarjetaArea } from "../componentes/TarjetaArea";
+import { TarjetaPropiedad } from "../componentes/TarjetaPropiedad";
 import { usePropiedades } from "../datos/propiedades";
-import { propsTarjeta, SECCION_OPERACION } from "../modulos/propiedades/presentacion";
+import { propsTarjeta, seleccionPortada } from "../modulos/propiedades/presentacion";
 import estilos from "./Inicio.module.css";
 
-const CATEGORIAS = [
+const AREAS = [
   {
-    rotulo: "Arquitectura e ingeniería",
-    texto: "Diseños y proyectos a medida",
-    href: "/arquitectura-e-ingenieria",
-    foto: "demo-5.jpg",
+    categoria: "01 — Inmobiliaria",
+    titulo: "Propiedades",
+    detalle: "Venta · Alquiler",
+    href: "/venta",
+    foto: "venta-2.jpg",
   },
-  { rotulo: "Loteos", texto: "El lugar donde construir tu sueño", href: "/loteos", foto: "loteos.jpg" },
-  { rotulo: "Venta", texto: "La propiedad que estás buscando", href: "/venta", foto: "venta-2.jpg" },
-  { rotulo: "Alquiler", texto: "Un lugar perfecto para vos", href: "/alquileres", foto: "alquiler.jpg" },
+  {
+    categoria: "02 — Arquitectura e ingeniería",
+    titulo: "Proyectos y obras",
+    detalle: "Diseño · Dirección · Construcción",
+    href: "/arquitectura-e-ingenieria",
+    foto: "demo-2.jpg",
+  },
+  {
+    categoria: "03 — Desarrollos",
+    titulo: "Loteos",
+    detalle: "Planificación · Desarrollo",
+    href: "/loteos",
+    foto: "loteos.jpg",
+  },
 ];
 
-const OPERACIONES = [
-  { id: "venta", etiqueta: "Venta" },
-  { id: "loteo", etiqueta: "Loteos" },
-  { id: "alquiler", etiqueta: "Alquiler" },
+const CIFRAS = [
+  ["20+", "Años de trayectoria"],
+  ["360°", "Mirada integral"],
+  ["03", "Áreas de especialidad"],
 ] as const;
-type Operacion = (typeof OPERACIONES)[number]["id"];
+
+const PROYECTOS = [
+  { categoria: "Arquitectura · Residencial", titulo: "Diseño pensado para habitar.", foto: "alquiler.jpg" },
+  { categoria: "Obras · Desarrollos", titulo: "Ideas que toman forma.", foto: "demo-5.jpg" },
+];
 
 export function Inicio() {
-  const navegar = useNavigate();
-  const [operacion, setOperacion] = useState<Operacion>("venta");
-  const etiqueta = OPERACIONES.find((o) => o.id === operacion)?.etiqueta ?? "";
-  const { data: propiedades = [] } = usePropiedades();
-  const deOperacion = propiedades.filter((p) => p.operacion === operacion && p.estado !== "vendido");
-  // Primero las marcadas como destacadas; si no hay, las más recientes.
-  const destacadas = [...deOperacion]
-    .sort((a, b) => Number(b.destacada) - Number(a.destacada) || b.id - a.id)
-    .slice(0, 3);
+  const { data: propiedades = [], isPending } = usePropiedades();
+  const [criterios, setCriterios] = useState<CriteriosBusqueda>({ operacion: "", tipo: "" });
+  const seleccion = seleccionPortada(propiedades, criterios);
 
   return (
     <>
-      <title>Estudios Asociados | Arquitectura, loteos, venta y alquileres en Gualeguaychú</title>
+      <title>Estudios Asociados | Arquitectura, inmobiliaria y desarrollos en Gualeguaychú</title>
       <meta
         name="description"
-        content="Arquitectura, construcción e inmobiliaria en Gualeguaychú. Loteos con plano interactivo, propiedades en venta y alquiler."
+        content="Arquitectura, desarrollos e inmobiliaria en Gualeguaychú, Entre Ríos. Proyectos y obras, loteos y propiedades en venta y alquiler."
       />
-      <section className={estilos.portada}>
-        <ImagenMarca archivo="loteos.jpg" alt="" className={estilos.portadaFoto} prioridad />
-        <div className={estilos.velo} />
-        <div className={`contenedor ${estilos.portadaContenido}`}>
-          <p className={estilos.antetitulo}>Gualeguaychú · 20 años de trayectoria</p>
-          <h1 className={estilos.titulo}>Tu lugar para vivir</h1>
+
+      <section className={estilos.portada} aria-labelledby="titulo-portada">
+        <div className={estilos.portadaTexto}>
+          <p className={estilos.antetitulo}>Experiencia que construye futuro</p>
+          <h1 id="titulo-portada" className={estilos.titulo}>
+            Espacios para vivir.
+            <br />
+            <span className={estilos.destacado}>Proyectos</span> para trascender.
+          </h1>
           <p className={estilos.bajada}>
-            Arquitectura, construcción e inmobiliaria con atención profesional y personalizada.
+            Integramos arquitectura, desarrollos e inmobiliaria para acompañar cada proyecto con una mirada
+            profesional y cercana.
           </p>
-          <Buscador
-            onBuscar={(c) => {
-              const seccion = SECCION_OPERACION[OperacionSchema.catch("venta").parse(c.operacion)];
-              const consulta = filtrosAParametros({ tipo: c.tipo, q: c.zona });
-              navegar(`${seccion.ruta}${consulta.size ? `?${consulta}` : ""}`);
-            }}
-          />
-        </div>
-      </section>
-
-      <section className={`contenedor ${estilos.seccion}`} aria-label="Servicios">
-        <div className={estilos.grillaCategorias}>
-          {CATEGORIAS.map((c) => (
-            <TarjetaCategoria key={c.href} {...c} />
-          ))}
-        </div>
-      </section>
-
-      <section className={`contenedor ${estilos.seccion}`} aria-labelledby="destacadas">
-        <div className={estilos.cabecera}>
-          <div>
-            <p className={estilos.rotulo}>Propiedades destacadas</p>
-            <h2 id="destacadas" className={estilos.h2}>
-              {etiqueta}
-            </h2>
+          <div className={estilos.acciones}>
+            <BotonLink to="/#servicios">Conocé nuestros servicios</BotonLink>
+            <BotonLink to="/#propiedades" variante="secundario">
+              Ver propiedades
+            </BotonLink>
           </div>
-          <Pestanas
-            etiqueta="Tipo de operación"
-            opciones={OPERACIONES}
-            valor={operacion}
-            onCambiar={setOperacion}
-          />
         </div>
-        <div className={estilos.grillaPropiedades}>
-          {destacadas.map((p) => (
+        <div className={estilos.portadaFoto}>
+          <ImagenMarca archivo="demo-5.jpg" alt="" className={estilos.foto} prioridad />
+          <p className={estilos.leyenda} aria-hidden="true">
+            Arquitectura · Diseño · Calidad
+          </p>
+        </div>
+      </section>
+
+      <section className={`contenedor ${estilos.presentacion}`} aria-labelledby="titulo-presentacion">
+        <Rotulo numero="01">Estudios Asociados</Rotulo>
+        <div>
+          <h2 id="titulo-presentacion" className={estilos.h2Presentacion}>
+            Una mirada integral para cada espacio y cada proyecto.
+          </h2>
+          <p className={estilos.textoPresentacion}>
+            Somos un equipo que reúne distintas disciplinas para pensar, desarrollar y concretar proyectos.
+            Trabajamos conectando conocimiento técnico, visión inmobiliaria y atención personalizada, con el
+            compromiso de acompañar cada etapa.
+          </p>
+        </div>
+      </section>
+
+      <section className={estilos.servicios} aria-labelledby="servicios">
+        <div className="contenedor">
+          <CabeceraSeccion
+            id="servicios"
+            numero="02"
+            rotulo="Qué hacemos"
+            titulo="Áreas de trabajo"
+            bajada="Distintas especialidades, una misma forma de entender el trabajo: profesionalismo, compromiso y visión a largo plazo."
+          />
+          <div className={estilos.grillaAreas}>
+            {AREAS.map((a) => (
+              <TarjetaArea key={a.href} {...a} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className={`contenedor ${estilos.propiedades}`} aria-labelledby="propiedades">
+        <CabeceraSeccion
+          id="propiedades"
+          numero="03"
+          rotulo="Oportunidades"
+          titulo="Propiedades destacadas"
+          bajada="Una selección de propiedades para encontrar el espacio que estás buscando."
+        />
+        <Buscador onBuscar={setCriterios} />
+        <div className={estilos.grillaPropiedades} aria-live="polite">
+          {seleccion.map((p) => (
             <TarjetaPropiedad key={p.id} {...propsTarjeta(p)} />
           ))}
         </div>
+        {!isPending && seleccion.length === 0 && (
+          <p className={estilos.sinResultados}>
+            No tenemos publicadas propiedades con esa combinación. Consultanos: puede que tengamos algo para
+            vos.
+          </p>
+        )}
+        <div className={estilos.centrado}>
+          <EnlaceContacto variante="secundario" mensaje="Hola, quiero consultar por propiedades.">
+            Consultar por propiedades
+          </EnlaceContacto>
+        </div>
       </section>
 
-      <section className={estilos.banda}>
-        <div className={`contenedor ${estilos.bandaFila}`}>
-          <div className={estilos.bandaTexto}>
-            <p className={estilos.rotuloClaro}>Nuevo</p>
-            <h2 className={estilos.bandaTitulo}>Recorré el loteo en 3D y elegí tu terreno</h2>
-            <p className={estilos.bandaBajada}>
-              Mirá cada lote sobre el terreno real, con su superficie, precio y disponibilidad.
+      <section className={estilos.cifras} aria-label="El estudio en números">
+        <ul className={`contenedor ${estilos.grillaCifras}`}>
+          {CIFRAS.map(([cifra, texto]) => (
+            <li key={texto}>
+              <strong>{cifra}</strong>
+              <span>{texto}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={`contenedor ${estilos.proyectos}`} aria-labelledby="proyectos">
+        <CabeceraSeccion
+          id="proyectos"
+          numero="04"
+          rotulo="Experiencia"
+          titulo="Proyectos que nos representan"
+          bajada="Una selección visual de obras, espacios y desarrollos. Cada proyecto cuenta una historia."
+        />
+        <div className={estilos.grillaProyectos}>
+          {PROYECTOS.map((p) => (
+            <TarjetaArea key={p.foto} {...p} href="/arquitectura-e-ingenieria" grande />
+          ))}
+        </div>
+      </section>
+
+      <section className={estilos.nosotros} aria-labelledby="nosotros">
+        <div className={`contenedor ${estilos.grillaNosotros}`}>
+          <ImagenMarca archivo="venta-2.jpg" alt="" className={estilos.fotoNosotros} />
+          <div>
+            <Rotulo numero="05">Quiénes somos</Rotulo>
+            <h2 id="nosotros" className={estilos.h2Nosotros}>
+              Experiencia, conocimiento y compromiso.
+            </h2>
+            <p className={estilos.textoNosotros}>
+              Estudios Asociados combina distintas áreas de conocimiento para brindar soluciones integrales.
+              Nuestra trayectoria se construye en el trabajo cotidiano, la confianza y la búsqueda de calidad
+              en cada proyecto.
             </p>
-            <BotonLink to="/loteos">Ver loteos</BotonLink>
+            <BotonLink to="/quienes-somos" variante="secundario">
+              Conocé más sobre nosotros
+            </BotonLink>
           </div>
+        </div>
+      </section>
+
+      <section className={`contenedor ${estilos.seccionContacto}`} aria-labelledby="contacto">
+        <div className={estilos.contacto}>
+          <div>
+            <h2 id="contacto" className={estilos.h2Contacto}>
+              Hablemos de tu próximo proyecto.
+            </h2>
+            <p className={estilos.textoContacto}>Estamos para ayudarte a dar el siguiente paso.</p>
+          </div>
+          <EnlaceContacto variante="claro">
+            Contactar al estudio <span aria-hidden="true">↗</span>
+          </EnlaceContacto>
         </div>
       </section>
     </>

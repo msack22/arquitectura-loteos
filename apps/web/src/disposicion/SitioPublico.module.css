@@ -1,0 +1,22 @@
+.sitio {
+  background: var(--blanco);
+}
+/* Botón fijo de contacto: solo en el celular. */
+.sitio .contactoMovil {
+  display: none;
+}
+@media (max-width: 650px) {
+  .sitio {
+    padding-bottom: 69px; /* lugar para el botón fijo, así no tapa el pie */
+  }
+  .sitio .contactoMovil {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    z-index: 40;
+    display: flex;
+    min-height: 45px;
+    box-shadow: 0 8px 20px rgb(0 0 0 / 0.18);
+  }
+}

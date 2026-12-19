@@ -62,3 +62,38 @@
   background: #1fbd5a;
   color: #0b2b17;
 }
+.claro {
+  background: transparent;
+  color: var(--blanco);
+  border-color: var(--blanco);
+}
+.claro:hover:not(:disabled) {
+  background: var(--blanco);
+  color: var(--marca);
+}
+
+/* Sitio público: botones rectos, en mayúsculas y con más aire, como la V1 del rediseño. */
+:global(.sitio) .boton {
+  min-height: 46px;
+  padding: 0 24px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+:global(.sitio) .chico {
+  min-height: 38px;
+  padding: 0 16px;
+}
+:global(.sitio) .secundario {
+  background: transparent;
+  border-color: var(--gris-300);
+}
+:global(.sitio) .secundario:hover:not(:disabled) {
+  border-color: var(--marca);
+  color: var(--marca);
+}

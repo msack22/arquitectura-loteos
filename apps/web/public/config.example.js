@@ -7,4 +7,8 @@ window.ASOCIADOS_CONFIG = {
   googleMapsKey: "",
   // WhatsApp del estudio, con código de país y sin "+" ni espacios. Ejemplo de formato: 549XXXXXXXXXX
   whatsapp: "",
+  // Datos de contacto del pie del sitio (opcionales: lo que quede vacío no se muestra).
+  email: "",
+  telefono: "",
+  direccion: "",
 };

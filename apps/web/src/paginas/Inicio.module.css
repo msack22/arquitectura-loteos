@@ -1,113 +1,294 @@
+/* Portada: texto a la izquierda (45,5 %) y foto a la derecha (54,5 %). */
 .portada {
-  position: relative;
-  min-height: 600px;
+  display: grid;
+  grid-template-columns: 45.5% 54.5%;
+  min-height: 590px;
+}
+.portadaTexto {
   display: flex;
-  align-items: flex-end;
-  color: var(--blanco);
-  background: var(--gris-600);
+  flex-direction: column;
+  justify-content: center;
+  gap: 26px;
+  /* el texto arranca alineado con el contenedor de 1240 px del resto de la página */
+  padding: 72px 56px 72px max(20px, calc((100vw - 1240px) / 2));
+  background: var(--hueso);
+}
+.antetitulo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  color: var(--marca);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.antetitulo::before {
+  content: "";
+  width: 34px;
+  height: 1px;
+  background: currentColor;
+}
+.titulo {
+  max-width: 570px;
+  margin: 0;
+  font-size: clamp(38px, 4.6vw, 63px);
+  line-height: 1.09;
+  letter-spacing: -0.055em;
+}
+.destacado {
+  color: var(--marca);
+}
+.bajada {
+  max-width: 420px;
+  margin: 0;
+  color: var(--gris-600);
+  font-size: 13px;
+  line-height: 1.9;
+}
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
 }
 .portadaFoto {
+  position: relative;
+  min-height: 590px;
+  overflow: hidden;
+}
+.foto {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.velo {
+.portadaFoto::after {
+  content: "";
   position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 0.38);
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.12), transparent 40%, rgb(0 0 0 / 0.18));
 }
-.portadaContenido {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding-top: 140px;
-  padding-bottom: 56px;
-}
-.antetitulo {
+.leyenda {
+  position: absolute;
+  right: 28px;
+  bottom: 24px;
+  z-index: 1;
   margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 3px;
+  color: var(--blanco);
+  font-size: 9px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-.titulo {
-  margin: 0;
-  font-size: clamp(40px, 7vw, 68px);
-  font-weight: 900;
-  line-height: 1.02;
-}
-.bajada {
-  margin: 0;
-  max-width: 620px;
-  font-size: 18px;
-  font-weight: 300;
-  line-height: 1.5;
-}
-.seccion {
-  padding-block: 56px 16px;
-}
-.grillaCategorias {
+
+/* 01 · Presentación */
+.presentacion {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 18px;
+  grid-template-columns: 35% 1fr;
+  gap: 9%;
+  padding-block: 112px 105px;
 }
-.cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 16px;
-  margin-bottom: 24px;
+.h2Presentacion {
+  margin: 0 0 26px;
+  font-size: clamp(30px, 3.4vw, 43px);
+  line-height: 1.2;
 }
-.rotulo,
-.rotuloClaro {
+.textoPresentacion {
+  max-width: 650px;
   margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--marca);
+  color: var(--gris-500);
+  font-size: 13px;
+  line-height: 2;
 }
-.rotuloClaro {
-  color: #ff8a80;
+
+/* 02 · Áreas de trabajo */
+.servicios {
+  padding-block: 94px 100px;
+  background: var(--gris-100);
 }
-.h2 {
-  margin: 6px 0 0;
-  font-size: 36px;
-  font-weight: 700;
+.grillaAreas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+/* 03 · Propiedades destacadas */
+.propiedades {
+  padding-block: 104px;
 }
 .grillaPropiedades {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 22px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
 }
-.banda {
-  margin-top: 56px;
+.sinResultados {
+  margin: 0;
+  padding: 40px 0;
+  color: var(--gris-400);
+  font-size: 12px;
+  text-align: center;
+}
+.centrado {
+  display: flex;
+  justify-content: center;
+  margin-top: 44px;
+}
+
+/* Cifras */
+.cifras {
+  padding-block: 68px;
   background: var(--gris-800);
   color: var(--blanco);
 }
-.bandaFila {
-  padding-block: 56px;
+.grillaCifras {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-block: 0;
+  list-style: none;
+  text-align: center;
 }
-.bandaTexto {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-  max-width: 620px;
+.grillaCifras li {
+  display: grid;
+  gap: 10px;
 }
-.bandaTitulo {
-  margin: 0;
-  font-size: 40px;
-  font-weight: 900;
-  line-height: 1.08;
-}
-.bandaBajada {
-  margin: 0;
-  font-size: 17px;
+.grillaCifras strong {
+  font-size: 42px;
   font-weight: 300;
-  line-height: 1.6;
-  color: var(--gris-200);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.grillaCifras span {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* 04 · Proyectos */
+.proyectos {
+  padding-block: 105px;
+}
+.grillaProyectos {
+  display: grid;
+  grid-template-columns: 60fr 40fr;
+  gap: 18px;
+}
+
+/* 05 · Quiénes somos */
+.nosotros {
+  padding-block: 100px;
+  background: var(--gris-100);
+}
+.grillaNosotros {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9%;
+  align-items: center;
+}
+.fotoNosotros {
+  width: 100%;
+  height: 430px;
+}
+.h2Nosotros {
+  margin: 18px 0 24px;
+  font-size: clamp(32px, 3.4vw, 44px);
+  line-height: 1.2;
+}
+.textoNosotros {
+  max-width: 470px;
+  margin: 0 0 32px;
+  color: var(--gris-400);
+  font-size: 12px;
+  line-height: 2;
+}
+
+/* Contacto */
+.seccionContacto {
+  padding-block: 95px;
+}
+.contacto {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 28px 40px;
+  padding: 54px 60px;
+  background: var(--marca);
+  color: var(--blanco);
+}
+.h2Contacto {
+  margin: 0 0 10px;
+  font-size: clamp(28px, 3.2vw, 40px);
+  line-height: 1.15;
+}
+.textoContacto {
+  margin: 0;
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .portadaTexto {
+    padding: 56px 32px 56px 20px;
+  }
+  .grillaPropiedades {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .presentacion,
+  .propiedades,
+  .proyectos {
+    padding-block: 80px;
+  }
+  .servicios,
+  .nosotros {
+    padding-block: 76px;
+  }
+}
+
+/* Celular */
+@media (max-width: 650px) {
+  .portada {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .portadaTexto {
+    padding: 48px 18px 44px;
+  }
+  .portadaFoto {
+    min-height: 340px;
+  }
+  .presentacion,
+  .grillaNosotros {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .presentacion,
+  .propiedades,
+  .proyectos,
+  .seccionContacto {
+    padding-block: 64px;
+  }
+  .servicios,
+  .nosotros {
+    padding-block: 60px;
+  }
+  .grillaAreas,
+  .grillaPropiedades,
+  .grillaCifras,
+  .grillaProyectos {
+    grid-template-columns: 1fr;
+  }
+  .grillaCifras {
+    gap: 36px;
+  }
+  .fotoNosotros {
+    height: 280px;
+  }
+  .contacto {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 40px 26px;
+  }
 }

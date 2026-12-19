@@ -1,87 +1,127 @@
-.encabezado {
-  color: var(--blanco);
-  z-index: 10;
-}
-.foto {
-  position: absolute;
-  inset: 0 0 auto 0;
-  background: linear-gradient(rgb(0 0 0 / 0.45), transparent);
-}
-.solido {
-  position: relative;
+.barra {
   background: var(--gris-800);
+  color: var(--blanco);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.barraFila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 34px;
+}
+.encabezado {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--blanco);
+  border-bottom: 1px solid var(--gris-200);
 }
 .fila {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 24px;
-  min-height: 84px;
+  min-height: var(--alto-encabezado);
 }
 .logo {
   display: inline-flex;
+  color: inherit;
+  text-decoration: none;
 }
-.logoImagen {
-  width: 52px;
-  height: 64px;
-  object-fit: contain;
-}
-.nav,
-.navAbierta {
+.nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  margin-left: auto;
+  gap: 34px;
+  margin-inline: auto;
 }
 .enlace {
-  padding: 10px 2px;
-  color: var(--blanco);
+  padding: 8px 0;
+  color: var(--gris-800);
+  font-size: 11px;
+  letter-spacing: 0.07em;
   text-decoration: none;
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
   text-transform: uppercase;
-  border-bottom: 2px solid transparent;
+  transition: color 0.2s;
 }
 .enlace:hover {
+  color: var(--marca);
+}
+.hablemos {
+  padding: 13px 19px;
+  border: 1px solid var(--marca);
+  color: var(--marca);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.hablemos:hover {
+  background: var(--marca);
   color: var(--blanco);
-  border-bottom-color: rgb(255 255 255 / 0.6);
-}
-.activo {
-  border-bottom-color: var(--marca-vivo);
-}
-.redes,
-.redesAbiertas {
-  margin-left: 4px;
 }
 .menu {
   display: none;
+  width: 44px;
+  height: 44px;
   margin-left: auto;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid rgb(255 255 255 / 0.6);
-  border-radius: var(--radio-pildora);
+  padding: 0;
+  border: 1px solid var(--gris-200);
   background: transparent;
-  color: var(--blanco);
+  color: var(--gris-800);
+  cursor: pointer;
+}
+/* Tres líneas: la del medio es el span; las otras, sus sombras. */
+.hamburguesa {
+  display: block;
+  width: 18px;
+  height: 1px;
+  margin: auto;
+  background: currentColor;
+  box-shadow:
+    0 -6px 0 currentColor,
+    0 6px 0 currentColor;
 }
 @media (max-width: 900px) {
-  .menu {
-    display: inline-flex;
-    align-items: center;
+  .nav {
+    gap: 18px;
+    margin-right: 0;
   }
-  .nav,
-  .redes {
+  .hablemos {
+    display: none; /* en tablet no entra: "Contacto" ya está en el menú */
+  }
+}
+@media (max-width: 650px) {
+  .barra,
+  .hablemos {
     display: none;
   }
-  .redesAbiertas {
-    width: 100%;
-    margin: 0;
-    padding-bottom: 16px;
+  .menu {
+    display: block;
   }
-  .navAbierta {
+  .nav {
+    display: none;
+  }
+  .abierta {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: flex;
     flex-direction: column;
-    width: 100%;
-    padding-bottom: 16px;
-    background: var(--gris-800);
+    gap: 0;
+    padding: 8px 18px 18px;
+    background: var(--blanco);
+    border-bottom: 1px solid var(--gris-200);
+    box-shadow: 0 16px 24px rgb(0 0 0 / 0.06);
+  }
+  .abierta .enlace {
+    padding: 15px 0;
+    border-bottom: 1px solid var(--gris-200);
+    font-size: 12px;
   }
 }

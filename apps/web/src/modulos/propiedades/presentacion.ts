@@ -69,3 +69,19 @@ export const SECCION_OPERACION: Record<
     bajada: "Elegí tu lote en el plano o recorrelo en 3D sobre el terreno real.",
   },
 };
+
+/**
+ * Propiedades para la portada: disponibles o reservadas, de la operación y el tipo pedidos (vacío = todas),
+ * primero las destacadas y después las más recientes.
+ */
+export function seleccionPortada(
+  propiedades: readonly Propiedad[],
+  { operacion, tipo }: { operacion: string; tipo: string },
+  cantidad = 3,
+): Propiedad[] {
+  return propiedades
+    .filter((p) => p.estado !== "vendido" && p.estado !== "alquilado")
+    .filter((p) => (!operacion || p.operacion === operacion) && (!tipo || p.tipo === tipo))
+    .sort((a, b) => Number(b.destacada) - Number(a.destacada) || b.id - a.id)
+    .slice(0, cantidad);
+}

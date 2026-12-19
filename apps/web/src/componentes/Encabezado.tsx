@@ -1,11 +1,19 @@
-import { useState } from "react";
-import { NavLink } from "react-router";
-import { ImagenMarca } from "./ImagenMarca";
-import { RedesSociales } from "./RedesSociales";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router";
+import { MarcaEstudio } from "./MarcaEstudio";
 import estilos from "./Encabezado.module.css";
 
+/** Secciones de la portada. Desde cualquier página llevan al inicio y bajan hasta la sección. */
 export const SECCIONES = [
-  { etiqueta: "Inicio", ruta: "/" },
+  { etiqueta: "Servicios", ruta: "/#servicios" },
+  { etiqueta: "Propiedades", ruta: "/#propiedades" },
+  { etiqueta: "Proyectos", ruta: "/#proyectos" },
+  { etiqueta: "Nosotros", ruta: "/#nosotros" },
+  { etiqueta: "Contacto", ruta: "/#contacto" },
+] as const;
+
+/** Páginas del sitio, con las mismas URLs que el sitio actual. */
+export const PAGINAS = [
   { etiqueta: "Venta", ruta: "/venta" },
   { etiqueta: "Alquileres", ruta: "/alquileres" },
   { etiqueta: "Loteos", ruta: "/loteos" },
@@ -13,44 +21,61 @@ export const SECCIONES = [
   { etiqueta: "Quiénes somos", ruta: "/quienes-somos" },
 ] as const;
 
-/** `foto`: transparente sobre la portada, como el sitio actual. `solido`: fondo gris para el resto de las páginas. */
-export function Encabezado({ variante = "solido" }: { variante?: "foto" | "solido" }) {
+export function Encabezado() {
   const [abierto, setAbierto] = useState(false);
+  const { pathname, hash } = useLocation();
+  // Al navegar (también a una sección de la misma página) el menú del celular se cierra solo.
+  const [ubicacion, setUbicacion] = useState(pathname + hash);
+  if (ubicacion !== pathname + hash) {
+    setUbicacion(pathname + hash);
+    setAbierto(false);
+  }
+  useEffect(() => {
+    if (!abierto) return;
+    const alPresionar = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
+    window.addEventListener("keydown", alPresionar);
+    return () => window.removeEventListener("keydown", alPresionar);
+  }, [abierto]);
+
   return (
-    <header className={`${estilos.encabezado} ${estilos[variante]}`}>
-      <div className={`contenedor ${estilos.fila}`}>
-        <NavLink to="/" className={estilos.logo} aria-label="Asociados, ir al inicio">
-          <ImagenMarca archivo="logo.svg" alt="" className={estilos.logoImagen} />
-        </NavLink>
-        <button
-          type="button"
-          className={estilos.menu}
-          aria-expanded={abierto}
-          aria-controls="navegacion-principal"
-          onClick={() => setAbierto((a) => !a)}
-        >
-          Menú
-        </button>
-        <nav
-          id="navegacion-principal"
-          aria-label="Principal"
-          className={abierto ? estilos.navAbierta : estilos.nav}
-        >
-          {SECCIONES.map((s) => (
-            <NavLink
-              key={s.ruta}
-              to={s.ruta}
-              end={s.ruta === "/"}
-              className={({ isActive }) =>
-                isActive ? `${estilos.enlace} ${estilos.activo}` : estilos.enlace
-              }
-            >
-              {s.etiqueta}
-            </NavLink>
-          ))}
-        </nav>
-        <RedesSociales className={abierto ? estilos.redesAbiertas : estilos.redes} />
+    <>
+      <div className={estilos.barra}>
+        <div className={`contenedor ${estilos.barraFila}`}>
+          <span>Arquitectura · Inmobiliaria · Desarrollos</span>
+          <span>Estudios Asociados / Entre Ríos, Argentina</span>
+        </div>
       </div>
-    </header>
+      <header className={estilos.encabezado}>
+        <div className={`contenedor ${estilos.fila}`}>
+          <Link to="/" className={estilos.logo} aria-label="Estudios Asociados, ir al inicio">
+            <MarcaEstudio />
+          </Link>
+          <nav
+            id="navegacion-principal"
+            aria-label="Principal"
+            className={abierto ? `${estilos.nav} ${estilos.abierta}` : estilos.nav}
+          >
+            {SECCIONES.map((s) => (
+              <Link key={s.ruta} to={s.ruta} className={estilos.enlace} onClick={() => setAbierto(false)}>
+                {s.etiqueta}
+              </Link>
+            ))}
+          </nav>
+          <Link to="/#contacto" className={estilos.hablemos}>
+            Hablemos
+          </Link>
+          <button
+            type="button"
+            className={estilos.menu}
+            aria-expanded={abierto}
+            aria-controls="navegacion-principal"
+            onClick={() => setAbierto((a) => !a)}
+          >
+            <span className="solo-lectores">Menú</span>
+            <span className={estilos.hamburguesa} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+    </>
   );
 }

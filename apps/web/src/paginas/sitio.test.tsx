@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reiniciarConfiguracion } from "../datos/configuracion";
+import { SitioPublico } from "../disposicion/SitioPublico";
 import { renderizar } from "../pruebas/renderizar";
 import { Inicio } from "./Inicio";
 import { Listado } from "./Listado";
@@ -152,28 +153,97 @@ describe("ficha de propiedad", () => {
 });
 
 describe("portada", () => {
-  it("el buscador lleva al listado con los filtros elegidos", async () => {
+  const titulos = async () => {
+    await screen.findAllByRole("article");
+    return tarjetas();
+  };
+
+  it("muestra primero las propiedades destacadas, sin las vendidas ni alquiladas", async () => {
+    renderizar(<Inicio />);
+    expect(await titulos()).toEqual([
+      "Departamento de dos dormitorios en alquiler",
+      "Dúplex en zona residencial",
+      "Casa moderna con pileta y quincho",
+    ]);
+    expect(screen.getByRole("link", { name: "Casa moderna con pileta y quincho" })).toHaveAttribute(
+      "href",
+      "/propiedad/3-casa-moderna-con-pileta",
+    );
+  });
+
+  it("el buscador filtra las tarjetas por operación y tipo sin salir de la portada", async () => {
     renderizar(
       <>
         <Inicio />
         <Ubicacion />
       </>,
     );
+    await titulos();
     const buscador = screen.getByRole("search", { name: "Buscar propiedades" });
-    fireEvent.change(within(buscador).getByLabelText("Operación"), { target: { value: "alquiler" } });
-    fireEvent.change(within(buscador).getByLabelText("Tipo"), { target: { value: "casa" } });
-    fireEvent.change(within(buscador).getByPlaceholderText("Barrio o localidad"), {
-      target: { value: "Sub Norte" },
-    });
-    fireEvent.click(within(buscador).getByRole("button", { name: "Buscar" }));
-    expect(screen.getByLabelText("URL")).toHaveTextContent("/alquileres?tipo=casa&q=Sub+Norte");
+    const buscar = (operacion: string, tipo: string) => {
+      fireEvent.change(within(buscador).getByLabelText("Operación"), { target: { value: operacion } });
+      fireEvent.change(within(buscador).getByLabelText("Tipo"), { target: { value: tipo } });
+      fireEvent.click(within(buscador).getByRole("button", { name: "Buscar" }));
+    };
+
+    buscar("alquiler", "casa");
+    expect(await titulos()).toEqual(["Casa con patio en alquiler"]);
+    buscar("", "terreno");
+    expect(await titulos()).toEqual([
+      "Loteo de ejemplo – 24 lotes con plano interactivo",
+      "Terreno céntrico cerca de la costanera",
+      "Solares de ejemplo con arboleda – plano interactivo",
+    ]);
+    buscar("alquiler", "terreno");
+    expect(
+      await screen.findByText(/No tenemos publicadas propiedades con esa combinación/),
+    ).toBeInTheDocument();
+    expect(screen.queryAllByRole("article")).toHaveLength(0);
+    expect(screen.getByLabelText("URL")).toHaveTextContent(/^\/$/);
   });
 
-  it("muestra propiedades destacadas reales de cada operación", async () => {
+  it("los botones de contacto abren el WhatsApp del estudio en otra pestaña", async () => {
     renderizar(<Inicio />);
-    expect(await screen.findByRole("link", { name: "Casa moderna con pileta y quincho" })).toHaveAttribute(
-      "href",
-      "/propiedad/3-casa-moderna-con-pileta",
+    const contacto = await screen.findByRole("link", { name: /Contactar al estudio/ });
+    await waitFor(() =>
+      expect(contacto.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/5490000000000\?text=/),
     );
+    expect(contacto).toHaveAttribute("rel", "noopener noreferrer");
+  });
+});
+
+describe("encabezado y pie del sitio", () => {
+  const sitio = (ruta = "/venta") =>
+    renderizar(
+      <Routes>
+        <Route element={<SitioPublico />}>
+          <Route path="*" element={<Ubicacion />} />
+        </Route>
+      </Routes>,
+      { ruta },
+    );
+
+  it("el menú del celular se abre, lleva a la sección de la portada y se cierra solo", () => {
+    sitio();
+    const menu = screen.getByRole("button", { name: "Menú" });
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(menu);
+    expect(menu).toHaveAttribute("aria-expanded", "true");
+    const principal = screen.getByRole("navigation", { name: "Principal" });
+    fireEvent.click(within(principal).getByRole("link", { name: "Propiedades" }));
+    expect(screen.getByLabelText("URL")).toHaveTextContent("/");
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("el pie muestra solo los datos de contacto configurados", async () => {
+    window.ASOCIADOS_CONFIG = { whatsapp: "", email: "consultas@ejemplo.test", telefono: "", direccion: "" };
+    sitio();
+    const pie = screen.getByRole("contentinfo");
+    expect(await within(pie).findByRole("link", { name: "consultas@ejemplo.test" })).toHaveAttribute(
+      "href",
+      "mailto:consultas@ejemplo.test",
+    );
+    expect(within(pie).queryByRole("link", { name: /^\+?\d/ })).not.toBeInTheDocument();
+    expect(within(pie).getByRole("link", { name: "Loteos" })).toHaveAttribute("href", "/loteos");
   });
 });

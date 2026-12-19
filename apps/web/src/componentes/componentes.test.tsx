@@ -47,12 +47,12 @@ describe("CampoTexto", () => {
 });
 
 describe("Buscador", () => {
-  it("envía los criterios sin espacios sobrantes", () => {
+  it("envía la operación y el tipo elegidos", () => {
     let recibido: unknown;
     render(<Buscador onBuscar={(c) => (recibido = c)} />);
-    fireEvent.change(screen.getByPlaceholderText("Barrio o localidad"), { target: { value: "  Centro " } });
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "terreno" } });
     fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
-    expect(recibido).toEqual({ operacion: "venta", tipo: "", zona: "Centro" });
+    expect(recibido).toEqual({ operacion: "", tipo: "terreno" });
   });
 });
 

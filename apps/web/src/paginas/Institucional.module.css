@@ -1,9 +1,10 @@
 .seccion {
-  padding-block: 64px;
+  padding-block: 96px;
 }
 .h2 {
-  margin: 0 0 24px;
-  font-size: clamp(26px, 3.5vw, 34px);
+  margin: 0 0 36px;
+  font-size: clamp(28px, 3.4vw, 40px);
+  line-height: 1.15;
 }
 .tarjetas {
   display: grid;
@@ -13,23 +14,26 @@
 .tarjeta {
   padding: 28px;
   border: 1px solid var(--borde);
-  border-top: 4px solid var(--marca);
+  border-top: 2px solid var(--marca);
   border-radius: var(--radio-l);
   background: var(--superficie);
 }
 .tarjeta h3,
 .etapas h3 {
-  margin: 0 0 8px;
-  font-size: 19px;
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
 }
 .tarjeta p,
 .etapas p {
   margin: 0;
   color: var(--texto-suave);
-  line-height: 1.55;
+  font-size: 12px;
+  line-height: 1.9;
 }
 .franja {
-  padding-block: 64px;
+  padding-block: 96px;
   background: var(--gris-100);
 }
 .etapas {
@@ -57,10 +61,10 @@
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 50%;
-  background: var(--marca);
-  color: var(--blanco);
-  font-weight: 700;
+  border: 1px solid var(--marca);
+  color: var(--marca);
+  font-size: 12px;
+  font-weight: 500;
 }
 .obras {
   display: grid;
@@ -85,16 +89,24 @@
   padding: 28px 16px 14px;
   background: linear-gradient(transparent, rgb(0 0 0 / 0.7));
   color: var(--blanco);
-  font-weight: 500;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.obras li:hover .obraFoto {
+  transform: scale(1.05);
+}
+.obraFoto {
+  transition: transform 0.7s ease;
 }
 .llamado {
-  padding-block: 48px 88px;
+  padding-block: 40px 96px;
   text-align: center;
 }
 .llamado p {
-  margin: 0 0 20px;
+  margin: 0 0 24px;
   color: var(--texto-suave);
-  font-size: 17px;
+  font-size: 13px;
 }
 .acciones {
   display: flex;
@@ -115,8 +127,9 @@
 }
 .historia p {
   max-width: 640px;
-  font-size: 17px;
-  line-height: 1.65;
+  color: var(--gris-500);
+  font-size: 13px;
+  line-height: 2;
 }
 .dato {
   display: grid;
@@ -128,12 +141,16 @@
   color: var(--blanco);
 }
 .dato strong {
-  font-size: 72px;
+  font-size: 64px;
+  font-weight: 300;
   line-height: 1;
+  letter-spacing: -0.04em;
 }
 .dato span {
+  margin-top: 8px;
   color: var(--gris-300);
-  letter-spacing: 0.08em;
+  font-size: 9px;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 @media (max-width: 720px) {
@@ -143,6 +160,6 @@
   }
   .seccion,
   .franja {
-    padding-block: 44px;
+    padding-block: 60px;
   }
 }

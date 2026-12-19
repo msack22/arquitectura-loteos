@@ -17,7 +17,7 @@ Vista previa del diseño (lienzo en Claude): https://claude.ai/artifact/NACRnqhc
 | Tema | Decisión | Por qué |
 |---|---|---|
 | Frontend | React 19 + Vite + TypeScript, React Router, TanStack Query | Lo pedido (React). Vite se justifica porque hay varias pantallas, login y panel; el mapa sigue cargando Cesium por CDN. |
-| Estilos | CSS con variables (tokens) y CSS Modules. Sitio público con la marca actual: rojo `#b30d09` (hover `#9b0b08`), grises `#3b3b3a` / `#6f6f6e`, fondos `#ffffff` / `#f3f4f4`, bordes `#e8e8e8`, tipografía Roboto. Panel con **tema claro y oscuro**. | Mismos colores e imágenes que el sitio actual, con componentes nuevos. |
+| Estilos | CSS con variables (tokens) y CSS Modules. Sitio público con la identidad del rediseño V1: bordó `#8a020a`, grises `#2b2b2b` / `#959595`, fondos `#ffffff` / `#f5f5f4`, bordes `#e7e5e4`, tipografía Montserrat, esquinas rectas. Panel con Roboto y **tema claro y oscuro**. | Rediseño V1 pedido por el estudio (diciembre de 2026), con sus fotos. |
 | Backend | Node.js 22 LTS + Fastify + TypeScript, validación con Zod | Lo pedido (Node). Fastify es rápido, tipado y con buen ecosistema de plugins (cookies, multipart, rate limit). |
 | Base de datos | PostgreSQL 16 + PostGIS | Los lotes son polígonos: PostGIS los guarda y los devuelve como GeoJSON (`ST_AsGeoJSON`). |
 | Acceso a datos | `pg` con SQL parametrizado y migraciones SQL numeradas (`apps/api/migraciones`) | Decidido en el Sprint 3: las consultas de PostGIS son SQL igual, y los repositorios ya aíslan el acceso a datos; un ORM sumaba una dependencia sin ahorrar código. Lo que sale de la base se valida con Zod. |
@@ -145,7 +145,7 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
   (`salud`) con su puerto y adaptador como ejemplo a seguir.
 - Seguridad de base: configuración validada con Zod, helmet, rate limit, logs con redacción de datos sensibles,
   API en `127.0.0.1`, gitleaks y npm audit en CI, Dependabot.
-- Tokens de la marca actual (rojo `#b30d09`, grises, Roboto) y tema claro y oscuro para el panel.
+- Tokens de la marca actual (rojo `#b30d09`, grises, Roboto) y tema claro y oscuro para el panel. (El rediseño V1 los cambió por bordó y Montserrat en el sitio público.)
 - Componentes nuevos: botones redondeados, buscador, tarjetas de propiedad, pestañas tipo píldora, tablas, chips de estado, barra lateral.
 - Logo y fotos del sitio actual: script `npm run marca` que los baja a una carpeta ignorada por git (no se redistribuyen en el repo público).
 - Docker Compose con Postgres/PostGIS y MinIO (puertos solo en `127.0.0.1`). ESLint, Prettier, Vitest, GitHub Actions.
@@ -238,6 +238,18 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
   PDF de hasta 40 MB con versiones que nunca se reemplazan, estados borrador → visado (fecha del sello) → conforme a
   obra (solo la última) y visor en el navegador con pdf.js (páginas, zoom y descarga). Trámites y planos suman su
   fuente a la línea de tiempo.
+
+### Rediseño V1 del sitio público (entre los sprints 7 y 8)
+- El estudio pidió renovar el sitio con la propuesta "Estudios Asociados V1": portada editorial, paleta bordó,
+  grises y blanco, Montserrat, mucho blanco y fotos grandes.
+- **Hecho:** portada con las secciones de la V1 (barra superior, encabezado fijo, portada, presentación, áreas de
+  trabajo, propiedades destacadas con filtro por operación y tipo, cifras, proyectos, quiénes somos, contacto y
+  pie); el filtro y las tarjetas usan las propiedades reales del panel, no las de la maqueta. El resto de las
+  páginas toma el mismo lenguaje (encabezado de página, tarjetas, botones), con las mismas URLs. Menú de
+  hamburguesa y botón fijo de contacto en el celular. Los datos de contacto del pie (mail, teléfono, dirección)
+  se cargan en `config.js`, fuera de git. El panel conserva Roboto y su tema claro y oscuro; solo toma el bordó.
+- Pendiente con el estudio: subir el tamaño de los textos chicos y oscurecer el gris de los párrafos para que se
+  lean mejor (lo dejamos fiel a la V1 por ahora), y sumar fotos propias de obras, loteos y del estudio.
 
 ### Sprint 8 — Seguimiento de obra en el celular
 - Pantallas pensadas para el celular (PWA): visita de obra con fotos, ubicación y observaciones.

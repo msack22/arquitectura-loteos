@@ -5,6 +5,10 @@ import { z } from "zod";
 const ConfigSchema = z.object({
   googleMapsKey: z.string().trim().max(200).catch(""),
   whatsapp: z.string().trim().max(30).catch(""),
+  // Datos de contacto que muestra el pie. Opcionales: sin valor, no se muestran.
+  email: z.string().trim().max(120).catch(""),
+  telefono: z.string().trim().max(40).catch(""),
+  direccion: z.string().trim().max(120).catch(""),
 });
 export type ConfigSitio = z.infer<typeof ConfigSchema>;
 
@@ -14,7 +18,7 @@ declare global {
   }
 }
 
-const VACIA: ConfigSitio = { googleMapsKey: "", whatsapp: "" };
+const VACIA: ConfigSitio = { googleMapsKey: "", whatsapp: "", email: "", telefono: "", direccion: "" };
 let promesa: Promise<ConfigSitio> | null = null;
 
 /** Carga `config.js` una sola vez por visita. Si no existe, devuelve la configuración vacía. */
