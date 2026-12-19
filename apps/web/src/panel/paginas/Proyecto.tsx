@@ -37,6 +37,11 @@ import { useSesion } from "../../datos/sesion";
 import { numero } from "../formularioPropiedad";
 import { PlanosDelProyecto } from "../planos/PlanosDelProyecto";
 import { PresupuestosDelProyecto } from "../presupuestos/PresupuestosDelProyecto";
+import {
+  LibroDeObra,
+  PendientesDelProyecto,
+  VisitasDelProyecto,
+} from "../seguimiento/SeguimientoDelProyecto";
 import { TramitesDelProyecto } from "../tramites/TramitesDelProyecto";
 import { fechaCorta, hoyEnArgentina, totalesTexto, ubicacionTexto } from "../proyectos/presentacion";
 import estilos from "../Panel.module.css";
@@ -71,7 +76,10 @@ export function Proyecto() {
           <BotonLink to="/panel/proyectos" variante="secundario">
             Volver
           </BotonLink>
-          <BotonLink to={`/panel/proyectos/${p.id}/editar`}>Editar datos</BotonLink>
+          <BotonLink to={`/panel/proyectos/${p.id}/visitas/nueva`}>Cargar visita</BotonLink>
+          <BotonLink to={`/panel/proyectos/${p.id}/editar`} variante="secundario">
+            Editar datos
+          </BotonLink>
         </div>
       </div>
 
@@ -123,10 +131,13 @@ export function Proyecto() {
               <EditorEtapa key={`${e.clave}-${p.version}`} proyecto={p} etapa={e} />
             ))}
           </section>
+          <VisitasDelProyecto proyectoId={p.id} />
+          <PendientesDelProyecto proyectoId={p.id} />
           <Cobros proyecto={p} />
           <PresupuestosDelProyecto proyectoId={p.id} />
           <TramitesDelProyecto proyectoId={p.id} />
           <PlanosDelProyecto proyectoId={p.id} />
+          <LibroDeObra proyectoId={p.id} />
         </div>
         <LineaDeTiempo proyecto={p} />
       </div>

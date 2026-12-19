@@ -593,6 +593,19 @@
   border-color: var(--gris-600);
   background: var(--gris-600);
 }
+/* Seguimiento de obra (Sprint 8) */
+.linea li[data-tipo="visita"]::before {
+  border-color: var(--texto-disponible);
+  background: var(--texto-disponible);
+}
+.linea li[data-tipo="libro_obra"]::before {
+  border-color: var(--gris-800);
+  background: var(--superficie);
+}
+.linea li[data-tipo="pendiente"]::before {
+  border-color: var(--texto-reservado);
+  background: var(--superficie);
+}
 /* Aviso de vencimiento: texto + color (no solo color). */
 .aviso {
   font-size: 13px;

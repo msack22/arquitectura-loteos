@@ -20,6 +20,7 @@ import { Proyecto } from "./paginas/Proyecto";
 import { Proyectos } from "./paginas/Proyectos";
 import { Tramite } from "./paginas/Tramite";
 import { Tramites } from "./paginas/Tramites";
+import { Visita } from "./paginas/Visita";
 import { RequiereSesion } from "./RequiereSesion";
 
 /** Rutas bajo /panel. Se cargan aparte: quien visita el sitio público no baja el código del panel. */
@@ -45,6 +46,8 @@ export default function RutasPanel() {
         <Route path="proyectos/nuevo" element={<EditarProyecto />} />
         <Route path="proyectos/:id" element={<Proyecto />} />
         <Route path="proyectos/:id/editar" element={<EditarProyecto />} />
+        <Route path="proyectos/:id/visitas/nueva" element={<Visita />} />
+        <Route path="visitas/:visita" element={<Visita />} />
         <Route path="presupuestos/:id" element={<Presupuesto />} />
         <Route path="presupuestos/:id/obra" element={<Obra />} />
         <Route path="certificados/:id" element={<Certificado />} />
