@@ -10,6 +10,10 @@
   gap: 12px;
 }
 
+.asistente[data-abierto] {
+  z-index: 60; /* abierto, va sobre el encabezado fijo del sitio (si no, le tapa la cabecera) */
+}
+
 .abrir {
   min-height: 45px;
   padding: 0 20px;
@@ -30,7 +34,9 @@
   display: flex;
   flex-direction: column;
   width: min(380px, calc(100vw - 48px));
-  height: min(600px, calc(100vh - 120px));
+  /* Entra siempre en la pantalla: 24 px arriba, y abajo el botón (45 px) con su separación (12 px) y margen (24 px). */
+  height: min(600px, calc(100vh - 105px));
+  height: min(600px, calc(100dvh - 105px));
   overflow: hidden;
   border: 1px solid var(--borde);
   border-radius: var(--radio-l);
@@ -258,9 +264,6 @@
     height: auto;
     border: 0;
     border-radius: 0;
-  }
-  .asistente[data-abierto] {
-    z-index: 60; /* sobre el encabezado fijo del sitio */
   }
   .asistente[data-abierto] .abrir {
     display: none; /* el panel tiene su propio botón de cerrar */
