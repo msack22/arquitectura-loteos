@@ -33,9 +33,10 @@
   cursor: pointer;
   backdrop-filter: blur(4px);
 }
+/* Abajo a la izquierda: a la derecha flota el botón del asistente. Durante el video la leyenda no está. */
 .saltar {
   position: absolute;
-  right: 24px;
+  left: 24px;
   bottom: 24px;
 }
 .principal {
