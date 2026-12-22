@@ -17,6 +17,7 @@ import {
   SubirPlanoPdf,
 } from "./modulos/archivos/aplicacion/archivosDeObra.ts";
 import { SubirFoto, type Almacenamiento } from "./modulos/archivos/aplicacion/subirFoto.ts";
+import { SubirVideo } from "./modulos/archivos/aplicacion/subirVideo.ts";
 import { AlmacenamientoEnDisco } from "./modulos/archivos/infraestructura/disco.ts";
 import type {
   Hasher,
@@ -37,6 +38,7 @@ import type { RepositorioConsultas } from "./modulos/consultas/aplicacion/puerto
 import { ConsultasEnMemoria, ConsultasPostgres } from "./modulos/consultas/infraestructura/repositorios.ts";
 import {
   CambiarLote,
+  GuardarPresentacionLoteo,
   ImportarPlano,
   ObtenerLoteoPanel,
   ObtenerLoteoPublico,
@@ -348,6 +350,8 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
 
   const obtenerPropiedad = new ObtenerPropiedad(repos.propiedades);
   const importarPlano = new ImportarPlano(repos.loteos, obtenerPropiedad, reloj);
+  const subirVideo = new SubirVideo(almacenamiento);
+  const guardarPresentacion = new GuardarPresentacionLoteo(repos.loteos, subirVideo);
   // Adaptador hacia loteos: proyectos solo necesita saber si un lote existe.
   const lotes: ConsultaLotes = {
     existeLote: async (propiedadId, loteId) => (await repos.loteos.lote(propiedadId, loteId)) !== null,
@@ -609,12 +613,13 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
       cambiar: new CambiarLote(repos.loteos, reloj),
       historial: new VerHistorialLote(repos.loteos),
       importar: importarPlano,
+      presentacion: guardarPresentacion,
     },
     consultas: {
       registrar: new RegistrarConsulta(repos.consultas, reloj),
       listar: new ListarConsultas(repos.consultas),
     },
-    fotos: { subir: new SubirFoto(almacenamiento), almacenamiento },
+    fotos: { subir: new SubirFoto(almacenamiento), almacenamiento, subirVideo },
     archivosObra,
     contactos: casosContactos,
     proyectos,
@@ -631,7 +636,10 @@ export function crearContenedor(config: Config, s: Sustituciones = {}) {
     /** Sin base: carga los ejemplos y el usuario de desarrollo (si está en .env). */
     async preparar() {
       if (pool || s.repositorios) return;
-      await cargarDatosEjemplo(repos.propiedades, importarPlano);
+      await cargarDatosEjemplo(repos.propiedades, importarPlano, {
+        almacenamiento,
+        presentacion: guardarPresentacion,
+      });
       await cargarProyectoEjemplo(proyectos, casosContactos.guardar, fechaEnArgentina(reloj.ahora()));
       await cargarPresupuestoEjemplo(ri, presupuestos, fechaEnArgentina(reloj.ahora()));
       await cargarObraEjemplo(

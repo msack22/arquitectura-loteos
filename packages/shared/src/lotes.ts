@@ -56,6 +56,41 @@ export const PanoramaSchema = z.object({
 });
 export type Panorama = z.infer<typeof PanoramaSchema>;
 
+/**
+ * Cómo se presenta el mapa en la ficha del loteo (se elige en el panel):
+ * - `mapa`: el mapa 3D con su llegada tipo dron.
+ * - `video_y_mapa`: un video de entrada (dron o Google Earth Studio) y, al terminar, el mapa 3D interactivo.
+ * - `video`: solo el video, con un botón para abrir el mapa 3D (el 3D se carga recién si lo piden).
+ */
+export const MODOS_PRESENTACION = ["mapa", "video_y_mapa", "video"] as const;
+export type ModoPresentacion = (typeof MODOS_PRESENTACION)[number];
+export const ETIQUETA_MODO_PRESENTACION: Record<ModoPresentacion, string> = {
+  mapa: "Solo el mapa 3D",
+  video_y_mapa: "Video de entrada y después el mapa 3D",
+  video: "Solo el video, con un botón para abrir el mapa 3D",
+};
+
+/** Solo videos subidos desde el panel (mismo sitio): así no hace falta abrir la política de seguridad a otros dominios. */
+export const UrlVideoSchema = z
+  .string()
+  .regex(
+    /^\/api\/archivos\/videos\/[0-9a-f-]{36}\.(mp4|webm)$/,
+    "El video tiene que estar subido desde el panel",
+  );
+
+export const PresentacionLoteoSchema = z
+  .object({
+    modo: z.enum(MODOS_PRESENTACION),
+    video: UrlVideoSchema.nullable(),
+  })
+  .strict()
+  .refine((p) => p.modo === "mapa" || p.video !== null, {
+    message: "Para mostrar un video, primero subilo.",
+    path: ["video"],
+  });
+export type PresentacionLoteo = z.infer<typeof PresentacionLoteoSchema>;
+export const PRESENTACION_POR_DEFECTO: PresentacionLoteo = { modo: "mapa", video: null };
+
 /** Datos generales del loteo, como miembro extra del FeatureCollection. */
 export const DatosLoteoSchema = z.object({
   nombre: z.string().min(1).max(80),
@@ -68,6 +103,8 @@ export const DatosLoteoSchema = z.object({
     .max(50)
     .default([])
     .refine((p) => new Set(p.map((x) => x.id)).size === p.length, "Hay fotos 360 con el mismo id"),
+  /** Se elige en el panel; al importar un plano se conserva la que había. */
+  presentacion: PresentacionLoteoSchema.default(PRESENTACION_POR_DEFECTO),
 });
 
 export const LoteoGeoJSONSchema = z

@@ -1,4 +1,4 @@
-import type { DatosLoteo, EstadoLote, RegistroHistorial } from "@asociados/shared";
+import type { DatosLoteo, EstadoLote, PresentacionLoteo, RegistroHistorial } from "@asociados/shared";
 import { enTransaccion, type Pool } from "../../../compartido/postgres.ts";
 import type { Anillos, LoteGuardado } from "../dominio/lote.ts";
 import type { EditorLoteos } from "../aplicacion/puertos.ts";
@@ -34,7 +34,7 @@ export class LoteosPostgres implements EditorLoteos {
 
   async loteo(propiedadId: number) {
     const datos = await this.pool.query<DatosLoteo>(
-      "SELECT nombre, localidad, altura_referencia_m, panoramas FROM loteos WHERE propiedad_id = $1",
+      "SELECT nombre, localidad, altura_referencia_m, panoramas, presentacion FROM loteos WHERE propiedad_id = $1",
       [propiedadId],
     );
     if (!datos.rows[0]) return null;
@@ -43,6 +43,14 @@ export class LoteosPostgres implements EditorLoteos {
       [propiedadId],
     );
     return { datos: datos.rows[0], lotes: lotes.rows.map(aLote) };
+  }
+
+  async guardarPresentacion(propiedadId: number, presentacion: PresentacionLoteo) {
+    const r = await this.pool.query("UPDATE loteos SET presentacion = $2::jsonb WHERE propiedad_id = $1", [
+      propiedadId,
+      JSON.stringify(presentacion),
+    ]);
+    return (r.rowCount ?? 0) > 0;
   }
 
   async lote(propiedadId: number, loteId: string) {
@@ -109,8 +117,9 @@ export class LoteosPostgres implements EditorLoteos {
     }));
     await enTransaccion(this.pool, async (c) => {
       await c.query(
-        `INSERT INTO loteos (propiedad_id, nombre, localidad, altura_referencia_m, panoramas)
-         VALUES ($1, $2, $3, $4, $5::jsonb)
+        // La presentación solo se escribe al crear el loteo: al volver a importar el plano se conserva.
+        `INSERT INTO loteos (propiedad_id, nombre, localidad, altura_referencia_m, panoramas, presentacion)
+         VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)
          ON CONFLICT (propiedad_id) DO UPDATE
          SET nombre = EXCLUDED.nombre, localidad = EXCLUDED.localidad,
              altura_referencia_m = EXCLUDED.altura_referencia_m, panoramas = EXCLUDED.panoramas`,
@@ -120,6 +129,7 @@ export class LoteosPostgres implements EditorLoteos {
           datos.localidad,
           datos.altura_referencia_m,
           JSON.stringify(datos.panoramas),
+          JSON.stringify(datos.presentacion),
         ],
       );
       await c.query("DELETE FROM lotes WHERE propiedad_id = $1 AND id = ANY($2::text[])", [

@@ -33,20 +33,39 @@ const conPanoramas = {
   },
 };
 
+const VIDEO = "/api/archivos/videos/00000000-0000-4000-8000-000000000001.webm";
+const conVideo = (modo: "video_y_mapa" | "video") => ({
+  ...(geojson as object),
+  loteo: { ...loteo.loteo, presentacion: { modo, video: VIDEO } },
+});
+const RESPUESTAS: Record<string, unknown> = {
+  "/api/loteos/1": geojson,
+  "/api/loteos/2": conPanoramas,
+  "/api/loteos/3": conVideo("video_y_mapa"),
+  "/api/loteos/4": conVideo("video"),
+};
+
 function simularServidor() {
   vi.stubGlobal(
     "fetch",
     vi.fn((url: string) =>
       Promise.resolve(
-        url === "/api/loteos/1" || url === "/api/loteos/2"
-          ? new Response(JSON.stringify(url.endsWith("2") ? conPanoramas : geojson), {
-              headers: { "content-type": "application/json" },
-            })
+        url in RESPUESTAS
+          ? new Response(JSON.stringify(RESPUESTAS[url]), { headers: { "content-type": "application/json" } })
           : new Response("", { status: 404 }), // sin config.js
       ),
     ),
   );
 }
+
+const mapaSimulado = () => ({
+  prepararInicio: vi.fn().mockResolvedValue(undefined),
+  animacionInicial: vi.fn(),
+  elegir: vi.fn(),
+  redibujar: vi.fn(),
+  destruir: vi.fn(),
+  salirDeVistaDesdeLote: vi.fn(),
+});
 
 beforeEach(() => {
   reiniciarConfiguracion();
@@ -242,5 +261,68 @@ describe("mapa del loteo", () => {
     renderizar(<MapaLoteo propiedadId={2} />);
     fireEvent.click(await screen.findByRole("button", { name: "Fotos 360°" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos cargar esta foto 360");
+  });
+});
+
+describe("video de entrada", () => {
+  it("video y después el mapa: el 3D se prepara por detrás y arranca al saltar el video", async () => {
+    window.ASOCIADOS_CONFIG = { googleMapsKey: "clave-de-prueba", whatsapp: "" };
+    const mapa = mapaSimulado();
+    vi.mocked(Mapa3D.crear).mockResolvedValue(mapa as unknown as Mapa3D);
+    renderizar(<MapaLoteo propiedadId={3} />);
+    const video = await screen.findByLabelText("Video de presentación del loteo");
+    expect(video).toHaveAttribute("src", VIDEO);
+    expect((video as HTMLVideoElement).muted).toBe(true);
+    await waitFor(() => expect(mapa.prepararInicio).toHaveBeenCalledTimes(1));
+    expect(mapa.animacionInicial).not.toHaveBeenCalled();
+    expect(screen.queryByRole("list", { name: "Lotes por estado" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Saltar video" }));
+    await waitFor(() => expect(mapa.animacionInicial).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByLabelText("Video de presentación del loteo")).toBeNull());
+    expect(screen.getByRole("list", { name: "Lotes por estado" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "3D" })).toHaveAttribute("aria-pressed", "true");
+    expect(Mapa3D.crear).toHaveBeenCalledTimes(1);
+  });
+
+  it("al terminar el video pasa solo al mapa; sin clave, al plano", async () => {
+    renderizar(<MapaLoteo propiedadId={3} />);
+    const video = await screen.findByLabelText("Video de presentación del loteo");
+    fireEvent.ended(video);
+    await waitFor(() => expect(screen.queryByLabelText("Video de presentación del loteo")).toBeNull());
+    expect(screen.getByRole("group", { name: /Plano del loteo/ })).toBeInTheDocument();
+    expect(Mapa3D.crear).not.toHaveBeenCalled();
+  });
+
+  it("solo el video: no crea el 3D hasta que la persona lo pide", async () => {
+    window.ASOCIADOS_CONFIG = { googleMapsKey: "clave-de-prueba", whatsapp: "" };
+    const mapa = mapaSimulado();
+    vi.mocked(Mapa3D.crear).mockResolvedValue(mapa as unknown as Mapa3D);
+    renderizar(<MapaLoteo propiedadId={4} />);
+    await screen.findByLabelText("Video de presentación del loteo");
+    await act(() => cargarConfiguracion());
+    expect(screen.getByRole("button", { name: "Video" })).toHaveAttribute("aria-pressed", "true");
+    expect(Mapa3D.crear).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver el plano" }));
+    expect(screen.getByRole("group", { name: /Plano del loteo/ })).toBeInTheDocument();
+    expect(Mapa3D.crear).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Video" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Explorar el loteo en 3D" }));
+    await waitFor(() => expect(mapa.animacionInicial).toHaveBeenCalledTimes(1));
+    expect(screen.queryByLabelText("Video de presentación del loteo")).toBeNull();
+    expect(Mapa3D.crear).toHaveBeenCalledTimes(1);
+  });
+
+  it("con movimiento reducido no reproduce solo: va directo al mapa", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduced-motion"), media: q }));
+    renderizar(<MapaLoteo propiedadId={3} />);
+    await screen.findByRole("list", { name: "Lotes por estado" });
+    expect(screen.queryByRole("button", { name: "Saltar video" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Video" }));
+    const video = screen.getByLabelText("Video de presentación del loteo") as HTMLVideoElement;
+    expect(video.autoplay).toBe(false);
+    expect(video.controls).toBe(true);
   });
 });

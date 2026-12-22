@@ -72,6 +72,7 @@ describe("búsquedas del asistente", () => {
           localidad: "Gualeguaychú",
           altura_referencia_m: 30,
           panoramas: [],
+          presentacion: { modo: "mapa" as const, video: null },
         },
         lotes: [
           { ...base, precio_usd: 30000, estado: "vendido" as const, reserva_vence_el: null },

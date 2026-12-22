@@ -114,6 +114,7 @@ const datosLoteo = {
   localidad: "Gualeguaychú",
   altura_referencia_m: 30,
   panoramas: [{ id: "entrada", titulo: "Entrada", url: "/panoramas/entrada.jpg", lat: -33.01, lon: -58.57 }],
+  presentacion: { modo: "mapa" as const, video: null },
 };
 
 function contrato(nombre: string, crear: () => Promise<Repositorios>) {
@@ -150,6 +151,17 @@ function contrato(nombre: string, crear: () => Promise<Repositorios>) {
       const despues = await r.loteos.loteo(p.id);
       expect(despues?.datos.nombre).toBe("Otro nombre");
       expect(despues?.lotes.map((l) => l.id)).toEqual(["A-2", "A-3"]);
+    });
+
+    it("loteos: guarda la presentación y la conserva al importar el plano", async () => {
+      const p = await r.propiedades.crear(propiedad("Loteo", "loteo"));
+      const video = "/api/archivos/videos/6f1b0f5e-9a7e-4c43-9a59-2a8b8f0f6c11.mp4";
+      expect(await r.loteos.guardarPresentacion(p.id, { modo: "video", video })).toBe(false); // sin plano
+      await r.loteos.importar(p.id, datosLoteo, [lote("A-1", 1)], []);
+      expect(await r.loteos.guardarPresentacion(p.id, { modo: "video_y_mapa", video })).toBe(true);
+      expect((await r.loteos.loteo(p.id))?.datos.presentacion).toEqual({ modo: "video_y_mapa", video });
+      await r.loteos.importar(p.id, { ...datosLoteo, nombre: "Otro" }, [lote("A-1", 1)], []);
+      expect((await r.loteos.loteo(p.id))?.datos.presentacion).toEqual({ modo: "video_y_mapa", video });
     });
 
     it("loteos: guarda un cambio con su historial y rechaza uno basado en datos viejos", async () => {

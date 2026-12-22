@@ -154,7 +154,37 @@ créditos están en `apps/web/public/panoramas/CREDITOS.md`. Para un loteo real 
 El visor es [Photo Sphere Viewer](https://photo-sphere-viewer.js.org/) (licencia MIT). Se descarga solo cuando alguien
 abre una foto: pesa unos 630 kB y viene en un archivo aparte, así que el resto del sitio no se pone más lento.
 
-## 5. Actualizar la versión de Cesium
+## 5. Video de entrada
+
+Además del 3D, cada loteo puede tener un video corto (de dron, por ejemplo). En el panel, en el loteo, la sección
+**"Cómo se ve el mapa en el sitio"** deja subir el video y elegir cómo arranca la ficha:
+
+| Modo | Qué ve el visitante |
+|---|---|
+| Solo el mapa 3D | Como hasta ahora: el 3D (o el plano, si no hay clave). |
+| Video de entrada y después el mapa 3D | El video ocupa el mapa, sin sonido, con "Saltar video". Mientras corre, el 3D se prepara por detrás; al terminar, el video se funde y arranca la llegada al loteo. |
+| Solo el video | El video con "Explorar el loteo en 3D" y "Ver el plano". El 3D no se crea hasta que alguien lo pide, así que no gasta sesiones de Google. |
+
+Cuando hay video, el selector de arriba suma el botón "Video" para volver a verlo. Si el visitante pidió "menos
+movimiento" en su sistema (`prefers-reduced-motion`), el video no arranca solo: en el modo con entrada va directo al
+mapa, y en "solo el video" muestra los controles para darle play.
+
+**Cómo prepararlo.**
+
+1. **Formato.** MP4 (H.264) o WebM, hasta 80 MB. Conviene 1080p, de 20 a 60 segundos y sin sonido (igual se reproduce
+   silenciado). Que termine en una vista desde arriba del loteo: así el paso al 3D se ve continuo.
+2. **De dron.** Es lo ideal: imagen propia y sin licencias de por medio. Ojo con personas y patentes reconocibles.
+3. **Con Google Earth Studio.** Sirve si no hay dron, pero se usa con la cuenta del estudio y aceptando sus
+   condiciones, y el video tiene que mostrar la atribución de Google que agrega el programa. No grabes la pantalla del
+   mapa 3D del sitio: las condiciones de Google no permiten guardar sus imágenes.
+4. **Subir y guardar.** "Subir video", elegir el modo y "Guardar". El video se guarda en el servidor con un nombre al
+   azar y se sirve por partes (Range), que es lo que necesitan Safari y los celulares.
+
+El Loteo de ejemplo trae un video de muestra (`apps/api/datos-ejemplo/videos/1.webm`), hecho con las fotos 360° de
+prueba; los créditos están en `apps/api/datos-ejemplo/videos/CREDITOS.md`. Al arrancar sin base se carga en el modo
+"Video de entrada y después el mapa 3D".
+
+## 6. Actualizar la versión de Cesium
 
 La versión está fijada en `apps/web/src/modulos/loteo/mapa3d/cargarCesium.ts`. Para actualizarla:
 

@@ -1,0 +1,87 @@
+/* Capa del video de entrada, encima del mapa 3D (que se prepara por detrás) y debajo de la barra superior. */
+.capa {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #0d1b2a;
+  transition: opacity 700ms ease;
+}
+.saliendo {
+  opacity: 0;
+  pointer-events: none;
+}
+.video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #0d1b2a;
+}
+.saltar,
+.principal,
+.secundario {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--blanco, #fff);
+  background: rgb(13 27 42 / 0.55);
+  color: var(--blanco, #fff);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.saltar {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+}
+.principal {
+  border-color: var(--marca, #8a020a);
+  background: var(--marca, #8a020a);
+}
+.saltar:focus-visible,
+.principal:focus-visible,
+.secundario:focus-visible {
+  outline: 2px solid var(--marca-vivo, #b5121b);
+  outline-offset: 2px;
+}
+
+/* Modo "solo el video": ocupa el lugar del mapa, con las salidas abajo al centro. */
+.solo {
+  position: absolute;
+  inset: 0;
+  background: #0d1b2a;
+}
+.acciones {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+}
+.conControles .acciones {
+  bottom: 72px;
+}
+.aviso {
+  margin: 0;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--blanco, #fff);
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .capa {
+    transition: none;
+  }
+}

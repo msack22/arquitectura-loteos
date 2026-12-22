@@ -1,9 +1,11 @@
 import {
+  PRESENTACION_POR_DEFECTO,
   ROLES_COMERCIALES,
   type CambioLote,
   type LoteoGeoJSON,
   type LoteoPanel,
   type LotePanel,
+  type PresentacionLoteo,
   type RegistroHistorial,
   type ResultadoImportacion,
   type UsuarioSesion,
@@ -12,7 +14,7 @@ import { ErrorDeDominio, noEncontrado } from "../../../compartido/errores.ts";
 import { exigirRol } from "../../../compartido/permisos.ts";
 import { fechaEnArgentina, type Reloj } from "../../../compartido/reloj.ts";
 import { aplicarCambio, estadoVigente, planificarImportacion, type LoteGuardado } from "../dominio/lote.ts";
-import type { ConsultaPropiedades, EditorLoteos, LectorLoteos } from "./puertos.ts";
+import type { ConsultaPropiedades, ConsultaVideos, EditorLoteos, LectorLoteos } from "./puertos.ts";
 
 function sinGeometria(lote: LoteGuardado): LotePanel {
   const { anillos, ...resto } = lote;
@@ -124,9 +126,37 @@ export class ImportarPlano {
     if (!(await this.propiedades.esLoteo(propiedadId))) {
       throw noEncontrado("Esa propiedad no existe o no es un loteo.");
     }
-    const existentes = (await this.editor.loteo(propiedadId))?.lotes ?? [];
+    const anterior = await this.editor.loteo(propiedadId);
+    const existentes = anterior?.lotes ?? [];
     const plan = planificarImportacion(existentes, archivo.features, fechaEnArgentina(this.reloj.ahora()));
-    await this.editor.importar(propiedadId, archivo.loteo, plan.guardar, plan.borrar);
+    // La presentación (video) se elige en el panel, nunca desde el archivo del plano.
+    const datos = {
+      ...archivo.loteo,
+      presentacion: anterior?.datos.presentacion ?? PRESENTACION_POR_DEFECTO,
+    };
+    await this.editor.importar(propiedadId, datos, plan.guardar, plan.borrar);
     return plan.resultado;
+  }
+}
+
+/** Elige cómo se presenta el mapa en la ficha (solo mapa, video y mapa, o solo video). */
+export class GuardarPresentacionLoteo {
+  constructor(
+    private readonly editor: EditorLoteos,
+    private readonly videos: ConsultaVideos,
+  ) {}
+
+  async ejecutar(
+    actor: UsuarioSesion | null,
+    propiedadId: number,
+    presentacion: PresentacionLoteo,
+  ): Promise<PresentacionLoteo> {
+    exigirRol(actor, ROLES_COMERCIALES);
+    const nombre = presentacion.video?.split("/").at(-1);
+    if (nombre && !(await this.videos.existe(nombre))) {
+      throw new ErrorDeDominio("Ese video no está subido. Subilo de nuevo.", "video_inexistente", 422);
+    }
+    if (!(await this.editor.guardarPresentacion(propiedadId, presentacion))) throw loteoInexistente();
+    return presentacion;
   }
 }

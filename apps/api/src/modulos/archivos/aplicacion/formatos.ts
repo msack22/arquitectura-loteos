@@ -27,6 +27,19 @@ export const PDF: Formato = {
   es: (b) => b.subarray(0, 5).toString("latin1") === "%PDF-",
 };
 
+/** MP4 (y MOV/M4V con la misma caja `ftyp`): los bytes 4 a 8 dicen "ftyp". */
+const MP4: Formato = {
+  ext: "mp4",
+  tipo: "video/mp4",
+  es: (b) => b.subarray(4, 8).toString("latin1") === "ftyp",
+};
+const WEBM: Formato = {
+  ext: "webm",
+  tipo: "video/webm",
+  es: (b) => b.subarray(0, 4).equals(Buffer.from("1a45dfa3", "hex")),
+};
+
+export const FORMATOS_VIDEO: readonly Formato[] = [MP4, WEBM];
 export const FORMATOS_FOTO: readonly Formato[] = [JPG, PNG, WEBP];
 /** Comprobantes y fotos de obra: también PDF (facturas). */
 export const FORMATOS_OBRA: readonly Formato[] = [JPG, PNG, WEBP, PDF];

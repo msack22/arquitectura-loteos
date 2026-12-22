@@ -1,4 +1,4 @@
-import type { DatosLoteo, RegistroHistorial } from "@asociados/shared";
+import type { DatosLoteo, PresentacionLoteo, RegistroHistorial } from "@asociados/shared";
 import type { Loteo, LoteGuardado } from "../dominio/lote.ts";
 import type { EditorLoteos } from "../aplicacion/puertos.ts";
 
@@ -41,9 +41,22 @@ export class LoteosEnMemoria implements EditorLoteos {
     return copiar(this.registros.get(`${propiedadId}/${loteId}`) ?? []);
   }
 
+  async guardarPresentacion(propiedadId: number, presentacion: PresentacionLoteo) {
+    const l = this.loteos.get(propiedadId);
+    if (!l) return false;
+    l.datos.presentacion = copiar(presentacion);
+    return true;
+  }
+
   async importar(propiedadId: number, datos: DatosLoteo, guardar: LoteGuardado[], borrar: string[]) {
-    const previos = this.loteos.get(propiedadId)?.lotes ?? [];
-    const quedan = previos.filter((l) => !borrar.includes(l.id) && !guardar.some((g) => g.id === l.id));
-    this.loteos.set(propiedadId, { datos: copiar(datos), lotes: [...quedan, ...copiar(guardar)] });
+    const previo = this.loteos.get(propiedadId);
+    const quedan = (previo?.lotes ?? []).filter(
+      (l) => !borrar.includes(l.id) && !guardar.some((g) => g.id === l.id),
+    );
+    const nuevos = {
+      ...copiar(datos),
+      presentacion: copiar(previo?.datos.presentacion ?? datos.presentacion),
+    };
+    this.loteos.set(propiedadId, { datos: nuevos, lotes: [...quedan, ...copiar(guardar)] });
   }
 }

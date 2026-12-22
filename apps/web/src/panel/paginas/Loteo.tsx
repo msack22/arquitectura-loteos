@@ -3,11 +3,15 @@ import {
   contarPorEstado,
   ESTADOS_LOTE,
   ETIQUETA_ESTADO_LOTE,
+  ETIQUETA_MODO_PRESENTACION,
+  MODOS_PRESENTACION,
   LoteoGeoJSONSchema,
   rutaPropiedad,
   type CambioLote,
   type EstadoLote,
   type LotePanel,
+  type ModoPresentacion,
+  type PresentacionLoteo,
   type RegistroHistorial,
 } from "@asociados/shared";
 import { Fragment, useRef, useState, type ChangeEvent } from "react";
@@ -16,7 +20,14 @@ import { Boton } from "../../componentes/Boton";
 import { ChipEstado } from "../../componentes/ChipEstado";
 import { Tabla } from "../../componentes/Tabla";
 import { ErrorApi, mensajeDeError } from "../../datos/api";
-import { useCambiarLote, useHistorialLote, useImportarPlano, useLoteoPanel } from "../../datos/panel";
+import {
+  useCambiarLote,
+  useGuardarPresentacion,
+  useHistorialLote,
+  useImportarPlano,
+  useLoteoPanel,
+  useSubirVideo,
+} from "../../datos/panel";
 import { usePropiedad } from "../../datos/propiedades";
 import { formatearPrecio, formatearSuperficie } from "../../modulos/loteo/formato";
 import { numero } from "../formularioPropiedad";
@@ -63,6 +74,11 @@ export function Loteo() {
       ) : (
         <>
           <Resumen lotes={loteo.data.lotes} />
+          <Presentacion
+            key={JSON.stringify(loteo.data.loteo.presentacion)}
+            propiedadId={id}
+            actual={loteo.data.loteo.presentacion}
+          />
           <Tabla titulo="Lotes">
             <thead>
               <tr>
@@ -317,5 +333,124 @@ function ImportarPlano({ propiedadId, hayPlano }: { propiedadId: number; hayPlan
         </p>
       )}
     </div>
+  );
+}
+
+const TAMANO_MAXIMO_VIDEO = 80 * 1024 * 1024;
+
+/** Cómo se ve el mapa en la ficha pública: solo el 3D, un video de entrada antes, o solo el video. */
+function Presentacion({ propiedadId, actual }: { propiedadId: number; actual: PresentacionLoteo }) {
+  const [modo, setModo] = useState<ModoPresentacion>(actual.modo);
+  const [video, setVideo] = useState<string | null>(actual.video);
+  const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
+  const subir = useSubirVideo();
+  const guardar = useGuardarPresentacion(propiedadId);
+  const entrada = useRef<HTMLInputElement>(null);
+
+  const hayCambios = modo !== actual.modo || video !== actual.video;
+  const faltaVideo = modo !== "mapa" && video === null;
+
+  function alElegir(e: ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0];
+    e.target.value = "";
+    if (!archivo) return;
+    setMensaje(null);
+    if (archivo.size > TAMANO_MAXIMO_VIDEO) {
+      setMensaje({ ok: false, texto: "El video pesa más de 80 MB. Exportalo en 1080p o más corto." });
+      return;
+    }
+    subir.mutate(archivo, {
+      onSuccess: (r) => {
+        setVideo(r.url);
+        if (modo === "mapa") setModo("video_y_mapa");
+        setMensaje({ ok: true, texto: "Video subido. Guardá para que se vea en el sitio." });
+      },
+      onError: (err) => setMensaje({ ok: false, texto: mensajeDeError(err) }),
+    });
+  }
+
+  function alGuardar() {
+    setMensaje(null);
+    guardar.mutate(
+      { modo, video },
+      {
+        onSuccess: () => setMensaje({ ok: true, texto: "Listo: el sitio ya muestra el loteo así." }),
+        onError: (err) => setMensaje({ ok: false, texto: mensajeDeError(err) }),
+      },
+    );
+  }
+
+  return (
+    <section className={`${estilos.tarjeta} ${propio.presentacion}`} aria-labelledby="titulo-presentacion">
+      <h2 id="titulo-presentacion">Cómo se ve el mapa en el sitio</h2>
+      <fieldset className={propio.modos}>
+        <legend className={estilos.suave}>Al abrir la ficha del loteo, el visitante ve:</legend>
+        {MODOS_PRESENTACION.map((m) => (
+          <label key={m}>
+            <input
+              type="radio"
+              name="modo-presentacion"
+              value={m}
+              checked={modo === m}
+              onChange={() => {
+                setModo(m);
+                setMensaje(null);
+              }}
+            />
+            {ETIQUETA_MODO_PRESENTACION[m]}
+          </label>
+        ))}
+      </fieldset>
+
+      <div className={propio.video}>
+        {video ? (
+          <video src={video} controls muted playsInline preload="metadata" aria-label="Video de entrada" />
+        ) : (
+          <p className={estilos.suave}>Todavía no hay video de entrada.</p>
+        )}
+        <div>
+          <Boton variante="secundario" onClick={() => entrada.current?.click()} disabled={subir.isPending}>
+            {subir.isPending ? "Subiendo…" : video ? "Cambiar el video" : "Subir video"}
+          </Boton>
+          {video && (
+            <Boton
+              variante="fantasma"
+              onClick={() => {
+                setVideo(null);
+                setModo("mapa");
+                setMensaje(null);
+              }}
+            >
+              Quitar el video
+            </Boton>
+          )}
+          <input
+            ref={entrada}
+            type="file"
+            accept="video/mp4,video/webm"
+            hidden
+            aria-label="Elegir video de entrada"
+            onChange={alElegir}
+          />
+          <p className={estilos.suave}>
+            MP4 (H.264) o WebM, hasta 80 MB. Ideal: 20 a 60 segundos en 1080p, sin sonido (se reproduce
+            silenciado), terminando en una vista desde arriba del loteo para que el paso al mapa 3D sea suave.
+            Puede ser de dron o hecho con Google Earth Studio (con su atribución visible).
+          </p>
+        </div>
+      </div>
+
+      <div className={estilos.acciones}>
+        <Boton onClick={alGuardar} disabled={!hayCambios || faltaVideo || guardar.isPending}>
+          {guardar.isPending ? "Guardando…" : "Guardar"}
+        </Boton>
+        {faltaVideo && <span className={estilos.suave}>Para mostrar un video, primero subilo.</span>}
+      </div>
+      {mensaje && (
+        <p className={mensaje.ok ? estilos.exito : estilos.error} role="status">
+          {mensaje.texto}
+        </p>
+      )}
+    </section>
   );
 }

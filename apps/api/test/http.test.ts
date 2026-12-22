@@ -4,7 +4,9 @@ import { LoteoGeoJSONSchema, type LoteoGeoJSON } from "@asociados/shared";
 import { describe, expect, it } from "vitest";
 import { HasherArgon2 } from "../src/modulos/auth/infraestructura/hasherArgon2.ts";
 import { LimitadorEnMemoria } from "../src/modulos/auth/infraestructura/limitadorEnMemoria.ts";
-import { CONTRASENA, crearAppDePrueba } from "./ayudas.ts";
+import { construirApp } from "../src/app.ts";
+import { crearContenedor } from "../src/contenedor.ts";
+import { AlmacenamientoDePrueba, config, CONTRASENA, crearAppDePrueba } from "./ayudas.ts";
 
 const LOTEO = 1;
 
@@ -380,6 +382,110 @@ describe("fotos", () => {
     });
     expect(mala.statusCode).toBe(415);
     expect((await app.inject({ url: "/api/archivos/fotos/..%2F..%2Fpackage.json" })).statusCode).toBe(404);
+    await app.close();
+  });
+});
+
+describe("video de entrada del loteo", () => {
+  const multipart = (bytes: Buffer) => {
+    const limite = "----limite";
+    const cuerpo = Buffer.concat([
+      Buffer.from(
+        `--${limite}\r\nContent-Disposition: form-data; name="video"; filename="dron.mp4"\r\nContent-Type: video/mp4\r\n\r\n`,
+      ),
+      bytes,
+      Buffer.from(`\r\n--${limite}--\r\n`),
+    ]);
+    return { cuerpo, tipo: `multipart/form-data; boundary=${limite}` };
+  };
+  // Lo mínimo que parece un MP4: tamaño de caja + "ftyp" + marca.
+  const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypisom"), Buffer.alloc(40, 7)]);
+
+  it("sin base, el Loteo de ejemplo arranca con su video de muestra (y no lo duplica al reiniciar)", async () => {
+    const almacenamiento = new AlmacenamientoDePrueba();
+    const opciones = {
+      almacenamiento,
+      almacenamientoObra: new AlmacenamientoDePrueba(),
+      modeloAsistente: null,
+    };
+    const contenedor = crearContenedor(config, opciones);
+    await contenedor.preparar();
+    const app = await construirApp(config, contenedor);
+    const loteo = await app.inject({ url: "/api/loteos/1" });
+    const { modo, video } = loteo.json().loteo.presentacion;
+    expect(modo).toBe("video_y_mapa");
+    expect(video).toMatch(/^\/api\/archivos\/videos\/[0-9a-f-]{36}\.webm$/);
+    const servido = await app.inject({ url: video, headers: { range: "bytes=0-3" } });
+    expect(servido.statusCode).toBe(206);
+    expect(servido.rawPayload).toEqual(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+    expect((await app.inject({ url: "/api/loteos/2" })).json().loteo.presentacion.modo).toBe("mapa");
+
+    const otraVez = crearContenedor(config, { ...opciones, almacenamiento });
+    await otraVez.preparar();
+    expect([...almacenamiento.archivos.keys()].filter((n) => n.endsWith(".webm"))).toHaveLength(1);
+  });
+
+  it("sube un video, lo sirve por partes y lo usa en la presentación del loteo", async () => {
+    const { app, ingresar } = await crearAppDePrueba();
+    const { cabeceras } = await ingresar("ventas");
+    const { cuerpo, tipo } = multipart(MP4);
+    const subida = await app.inject({
+      method: "POST",
+      url: "/api/panel/videos",
+      headers: { ...cabeceras, "content-type": tipo },
+      payload: cuerpo,
+    });
+    expect(subida.statusCode).toBe(201);
+    const url: string = subida.json().url;
+    expect(url).toMatch(/^\/api\/archivos\/videos\/[0-9a-f-]{36}\.mp4$/);
+
+    const entero = await app.inject({ url });
+    expect(entero.headers["content-type"]).toBe("video/mp4");
+    expect(entero.headers["accept-ranges"]).toBe("bytes");
+    expect(entero.rawPayload.equals(MP4)).toBe(true);
+    const parte = await app.inject({ url, headers: { range: "bytes=4-11" } });
+    expect(parte.statusCode).toBe(206);
+    expect(parte.headers["content-range"]).toBe(`bytes 4-11/${MP4.length}`);
+    expect(parte.rawPayload.toString("latin1")).toBe("ftypisom");
+    expect((await app.inject({ url, headers: { range: "bytes=-4" } })).rawPayload.length).toBe(4);
+    expect((await app.inject({ url, headers: { range: "bytes=999-" } })).statusCode).toBe(416);
+
+    const guardar = (payload: object, h = cabeceras) =>
+      app.inject({ method: "PUT", url: "/api/panel/loteos/1/presentacion", headers: h, payload });
+    expect((await guardar({ modo: "video_y_mapa", video: null })).statusCode).toBe(400);
+    const otro = "/api/archivos/videos/6f1b0f5e-9a7e-4c43-9a59-2a8b8f0f6c11.mp4";
+    expect((await guardar({ modo: "video", video: otro })).statusCode).toBe(422); // no se subió
+    expect((await guardar({ modo: "video", video: "https://otro.sitio/v.mp4" })).statusCode).toBe(400);
+    const bien = await guardar({ modo: "video_y_mapa", video: url });
+    expect(bien.statusCode).toBe(200);
+    expect((await app.inject({ url: "/api/loteos/1" })).json().loteo.presentacion).toEqual({
+      modo: "video_y_mapa",
+      video: url,
+    });
+    const cliente = await ingresar("cliente");
+    expect((await guardar({ modo: "mapa", video: null }, cliente.cabeceras)).statusCode).toBe(403);
+    await app.close();
+  });
+
+  it("rechaza lo que no es video y nombres inventados", async () => {
+    const { app, ingresar } = await crearAppDePrueba();
+    const { cabeceras } = await ingresar("ventas");
+    const { cuerpo, tipo } = multipart(Buffer.from("<html><script>alert(1)</script></html>"));
+    const mala = await app.inject({
+      method: "POST",
+      url: "/api/panel/videos",
+      headers: { ...cabeceras, "content-type": tipo },
+      payload: cuerpo,
+    });
+    expect(mala.statusCode).toBe(415);
+    expect((await app.inject({ url: "/api/archivos/videos/..%2F..%2Fpackage.json" })).statusCode).toBe(404);
+    const sinSesion = await app.inject({
+      method: "POST",
+      url: "/api/panel/videos",
+      payload: cuerpo,
+      headers: { "content-type": tipo },
+    });
+    expect(sinSesion.statusCode).toBe(401);
     await app.close();
   });
 });

@@ -1,4 +1,4 @@
-import type { DatosLoteo, RegistroHistorial } from "@asociados/shared";
+import type { DatosLoteo, PresentacionLoteo, RegistroHistorial } from "@asociados/shared";
 import type { Loteo, LoteGuardado } from "../dominio/lote.ts";
 
 /** Lo que necesita el sitio público. */
@@ -20,11 +20,18 @@ export interface EditorLoteos extends LectorLoteos {
     historial: RegistroHistorial[],
   ): Promise<boolean>;
   historial(propiedadId: number, loteId: string): Promise<RegistroHistorial[]>;
-  /** Reemplaza el plano completo en una sola operación. */
+  /** Cambia solo la presentación del mapa. false si el loteo no tiene plano. */
+  guardarPresentacion(propiedadId: number, presentacion: PresentacionLoteo): Promise<boolean>;
+  /** Reemplaza el plano completo en una sola operación. La presentación de un loteo que ya existe no cambia. */
   importar(propiedadId: number, datos: DatosLoteo, guardar: LoteGuardado[], borrar: string[]): Promise<void>;
 }
 
 /** Puerto hacia el módulo de propiedades: un loteo cuelga de una propiedad de tipo loteo. */
 export interface ConsultaPropiedades {
   esLoteo(propiedadId: number): Promise<boolean>;
+}
+
+/** Puerto hacia los archivos: para no aceptar un video que no se subió. */
+export interface ConsultaVideos {
+  existe(nombre: string): Promise<boolean>;
 }

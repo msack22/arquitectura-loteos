@@ -60,7 +60,12 @@ export async function construirApp(config: Config, contenedor: Contenedor) {
   await app.register(rutasLoteos(contenedor.loteos));
   await app.register(rutasConsultas(contenedor.consultas));
   await app.register(
-    rutasArchivos(contenedor.fotos.subir, contenedor.fotos.almacenamiento, contenedor.archivosObra),
+    rutasArchivos(
+      contenedor.fotos.subir,
+      contenedor.fotos.almacenamiento,
+      contenedor.archivosObra,
+      contenedor.fotos.subirVideo,
+    ),
   );
   await app.register(rutasContactos(contenedor.contactos));
   await app.register(rutasProyectos(contenedor.proyectos));

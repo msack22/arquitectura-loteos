@@ -8,6 +8,8 @@ interface Props extends PropsVistaLotes {
   clave: string;
   loteo: DatosLoteo;
   visible: boolean;
+  /** false mientras corre el video de entrada: el 3D se prepara por detrás y espera para mostrarse. */
+  arrancar?: boolean;
   /** Cambia cada vez que la persona pide "Ver todo el loteo". */
   pedidoVerTodo: number;
   /** Lote desde el que se mira ("Ver desde el lote"), o null. */
@@ -27,6 +29,7 @@ export function VistaMapa3D({
   elegido,
   onElegir,
   visible,
+  arrancar = true,
   pedidoVerTodo,
   desdeLote,
   onElegirPanorama,
@@ -35,6 +38,7 @@ export function VistaMapa3D({
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<Mapa3D | null>(null);
   const [listo, setListo] = useState(false);
+  const [preparado, setPreparado] = useState(false);
   const [avance, setAvance] = useState(0);
 
   const elegir = useEffectEvent((id: string | null) => onElegir(id));
@@ -66,9 +70,7 @@ export function VistaMapa3D({
         await m.prepararInicio((a) => {
           if (!cancelado) setAvance(a);
         });
-        if (cancelado) return;
-        setListo(true);
-        m.animacionInicial();
+        if (!cancelado) setPreparado(true);
       })
       .catch((error: unknown) => {
         if (!cancelado) fallar(error);
@@ -78,8 +80,16 @@ export function VistaMapa3D({
       mapa.current?.destruir();
       mapa.current = null;
       setListo(false);
+      setPreparado(false);
     };
   }, [clave, loteo, lotes]);
+
+  // Se destapa y arranca la llegada cuando la vista está lista y nada la tapa (por ejemplo, el video de entrada).
+  useEffect(() => {
+    if (!preparado || !arrancar || listo || !mapa.current) return;
+    setListo(true);
+    mapa.current.animacionInicial();
+  }, [preparado, arrancar, listo]);
 
   // Abrir de antemano las conexiones con Google y con el CDN de Cesium: ahorra la negociación al pedir las fotos.
   useEffect(() => {

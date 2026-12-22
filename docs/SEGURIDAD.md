@@ -102,6 +102,11 @@ Ley 25.326 de Protección de Datos Personales (Argentina): se recolecta lo míni
 - **Fotos de visitas de obra (Sprint 8):** se achican en el celular antes de subir (2000 px, JPEG) y al volver a
   codificarlas se pierden los datos EXIF, incluida la ubicación del GPS. La ubicación de la visita se guarda solo si
   se pide con "Usar mi ubicación". Mismo almacenamiento privado que los archivos de obra.
+- **Video de entrada del loteo:** lo suben ventas o administración con sesión y CSRF (`POST /api/panel/videos`). El
+  tipo se decide por los bytes iniciales (MP4 o WebM), hasta 80 MB, con nombre generado (uuid). Es público, como las
+  fotos de propiedades: `/api/archivos/videos/…` solo sirve nombres con ese formato, admite pedidos por partes (Range)
+  y responde 416 a un rango inválido. La presentación del loteo solo acepta videos de esa ruta (Zod), la API comprueba
+  que el video exista antes de guardarla, y el GeoJSON importado no puede cambiarla.
 - **Panel instalable (PWA, Sprint 8):** manifiesto e íconos solo en las páginas del panel, sin service worker: nada
   del panel queda guardado en el teléfono para usar sin conexión.
 - **Planos y documentos de trámites (Sprint 7):** mismo almacenamiento privado y misma ruta con sesión que los

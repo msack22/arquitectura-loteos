@@ -1,10 +1,11 @@
-import { CambioLoteSchema, LoteoGeoJSONSchema } from "@asociados/shared";
+import { CambioLoteSchema, LoteoGeoJSONSchema, PresentacionLoteoSchema } from "@asociados/shared";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { validar } from "../../../compartido/validacion.ts";
 import { requiereSesion } from "../../auth/http/autenticacion.ts";
 import type {
   CambiarLote,
+  GuardarPresentacionLoteo,
   ImportarPlano,
   ObtenerLoteoPanel,
   ObtenerLoteoPublico,
@@ -22,6 +23,7 @@ export function rutasLoteos(casos: {
   cambiar: CambiarLote;
   historial: VerHistorialLote;
   importar: ImportarPlano;
+  presentacion: GuardarPresentacionLoteo;
 }) {
   return async (app: FastifyInstance) => {
     app.get("/api/loteos/:id", async (request) =>
@@ -51,6 +53,15 @@ export function rutasLoteos(casos: {
         return casos.historial.ejecutar(request.sesion?.usuario ?? null, id, lote!);
       },
     );
+
+    app.put("/api/panel/loteos/:id/presentacion", { preHandler: requiereSesion }, async (request) => {
+      const { id } = validar(Parametros, request.params);
+      return casos.presentacion.ejecutar(
+        request.sesion?.usuario ?? null,
+        id,
+        validar(PresentacionLoteoSchema, request.body),
+      );
+    });
 
     // Un plano de QGIS con cientos de lotes pesa más que el límite general de 1 MB.
     app.put(

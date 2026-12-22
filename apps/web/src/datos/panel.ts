@@ -2,12 +2,14 @@ import {
   LoteoPanelSchema,
   LotePanelSchema,
   ListaConsultasSchema,
+  PresentacionLoteoSchema,
   PropiedadSchema,
   RegistroHistorialSchema,
   ResultadoImportacionSchema,
   rutaApiLoteo,
   type CambioLote,
   type LoteoGeoJSON,
+  type PresentacionLoteo,
   type Propiedad,
   type PropiedadEntrada,
 } from "@asociados/shared";
@@ -83,6 +85,39 @@ export function useImportarPlano(propiedadId: number) {
     mutationFn: (archivo: LoteoGeoJSON) =>
       enviar("PUT", `/api/panel/loteos/${propiedadId}/plano`, csrf, archivo, ResultadoImportacionSchema),
     onSuccess: refrescar,
+    onError: alVencer,
+  });
+}
+
+/** Cómo se presenta el mapa en el sitio (solo el 3D, video de entrada y 3D, o solo el video). */
+export function useGuardarPresentacion(propiedadId: number) {
+  const csrf = useCsrf();
+  const refrescar = useRefrescarLoteo(propiedadId);
+  const alVencer = useAlVencerSesion();
+  return useMutation({
+    mutationFn: (presentacion: PresentacionLoteo) =>
+      enviar(
+        "PUT",
+        `/api/panel/loteos/${propiedadId}/presentacion`,
+        csrf,
+        presentacion,
+        PresentacionLoteoSchema,
+      ),
+    onSuccess: refrescar,
+    onError: alVencer,
+  });
+}
+
+/** Sube el video de entrada; la API lo acepta por sus primeros bytes (MP4 o WebM) y devuelve su dirección. */
+export function useSubirVideo() {
+  const csrf = useCsrf();
+  const alVencer = useAlVencerSesion();
+  return useMutation({
+    mutationFn: (archivo: File) => {
+      const datos = new FormData();
+      datos.append("video", archivo);
+      return enviar("POST", "/api/panel/videos", csrf, datos, z.object({ url: z.string() }));
+    },
     onError: alVencer,
   });
 }

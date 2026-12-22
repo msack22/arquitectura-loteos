@@ -32,7 +32,8 @@ import type {
   MarcarPendiente,
   RegistrarVisita,
 } from "./modulos/seguimiento/aplicacion/casosDeUso.ts";
-import type { ImportarPlano } from "./modulos/loteos/aplicacion/casosDeUso.ts";
+import type { Almacenamiento } from "./modulos/archivos/aplicacion/subirFoto.ts";
+import type { GuardarPresentacionLoteo, ImportarPlano } from "./modulos/loteos/aplicacion/casosDeUso.ts";
 import type { RepositorioPropiedades } from "./modulos/propiedades/aplicacion/puertos.ts";
 import type {
   AgregarHito,
@@ -62,11 +63,25 @@ export const CARPETA_EJEMPLOS = join(import.meta.dirname, "..", "datos-ejemplo")
 
 const SISTEMA: UsuarioSesion = { id: 1, nombre: "Datos de ejemplo", rol: "admin" };
 
+/** Para el video de entrada de ejemplo: dónde se guardan los videos y cómo se elige la presentación. */
+export interface VideosEjemplo {
+  almacenamiento: Almacenamiento;
+  presentacion: GuardarPresentacionLoteo;
+}
+
+/** Nombre fijo por loteo (con forma de uuid, como los que genera el panel): así no se duplica en cada arranque. */
+export const nombreVideoEjemplo = (id: number) =>
+  `00000000-0000-4000-8000-${String(id).padStart(12, "0")}.webm`;
+
 /**
- * Carga las propiedades en orden de id (así conservan su número en una base vacía) y el plano de cada
- * loteo que tenga `loteos/<id>.geojson`.
+ * Carga las propiedades en orden de id (así conservan su número en una base vacía), el plano de cada
+ * loteo que tenga `loteos/<id>.geojson` y, si hay `videos/<id>.webm`, lo deja como video de entrada.
  */
-export async function cargarDatosEjemplo(propiedades: RepositorioPropiedades, importar: ImportarPlano) {
+export async function cargarDatosEjemplo(
+  propiedades: RepositorioPropiedades,
+  importar: ImportarPlano,
+  videos?: VideosEjemplo,
+) {
   const lista = ListaPropiedadesSchema.parse(
     JSON.parse(await readFile(join(CARPETA_EJEMPLOS, "propiedades.json"), "utf8")),
   ).sort((a, b) => a.id - b.id);
@@ -77,9 +92,20 @@ export async function cargarDatosEjemplo(propiedades: RepositorioPropiedades, im
     const archivo = await readFile(join(CARPETA_EJEMPLOS, "loteos", `${id}.geojson`), "utf8").catch(
       () => null,
     );
-    if (archivo) await importar.ejecutar(SISTEMA, id, LoteoGeoJSONSchema.parse(JSON.parse(archivo)));
+    if (!archivo) continue;
+    await importar.ejecutar(SISTEMA, id, LoteoGeoJSONSchema.parse(JSON.parse(archivo)));
+    if (videos) await cargarVideoEjemplo(id, videos);
   }
   return lista.length;
+}
+
+/** Video de muestra hecho con las fotos 360° CC0 del ejemplo (ver datos-ejemplo/videos/CREDITOS.md). */
+async function cargarVideoEjemplo(id: number, { almacenamiento, presentacion }: VideosEjemplo) {
+  const bytes = await readFile(join(CARPETA_EJEMPLOS, "videos", `${id}.webm`)).catch(() => null);
+  if (!bytes) return;
+  const nombre = nombreVideoEjemplo(id);
+  if (!(await almacenamiento.existe(nombre))) await almacenamiento.guardar(nombre, bytes);
+  await presentacion.ejecutar(SISTEMA, id, { modo: "video_y_mapa", video: `/api/archivos/videos/${nombre}` });
 }
 
 /**
