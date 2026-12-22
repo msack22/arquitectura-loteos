@@ -38,7 +38,7 @@ const superficie = (puntos) => {
 };
 const redondear = (n) => Math.round(n * 1e7) / 1e7;
 
-function generar({ nombre, usd_m2, vendidos = [], manzanas }) {
+function generar({ nombre, usd_m2, vendidos = [], manzanas, panoramas }) {
   const features = [];
   manzanas.forEach(({ esquinas, frente_m }, indice) => {
     const [no, ne, se, so] = esquinas;
@@ -81,7 +81,13 @@ function generar({ nombre, usd_m2, vendidos = [], manzanas }) {
   });
   return {
     type: "FeatureCollection",
-    loteo: { nombre, localidad: "Gualeguaychú, Entre Ríos", altura_referencia_m: ALTURA_TERRENO_M },
+    loteo: {
+      nombre,
+      localidad: "Gualeguaychú, Entre Ríos",
+      altura_referencia_m: ALTURA_TERRENO_M,
+      // Fotos 360° de ejemplo (CC0, ver apps/web/public/panoramas/CREDITOS.md)
+      ...(panoramas ? { panoramas } : {}),
+    },
     features,
   };
 }

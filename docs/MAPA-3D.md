@@ -142,6 +142,9 @@ cámara 360 o con el modo panorámica del celular y agregarlas al loteo. Cada fo
 4. **Importar.** Importá el plano desde el panel como siempre. La lista de fotos del archivo **reemplaza** la anterior:
    si el archivo no trae `panoramas`, el loteo queda sin fotos 360.
 
+El Loteo de ejemplo trae tres fotos de prueba de [Poly Haven](https://polyhaven.com) (CC0, no son de la zona); los
+créditos están en `apps/web/public/panoramas/CREDITOS.md`. Para un loteo real se usan fotos propias.
+
 El visor es [Photo Sphere Viewer](https://photo-sphere-viewer.js.org/) (licencia MIT). Se descarga solo cuando alguien
 abre una foto: pesa unos 630 kB y viene en un archivo aparte, así que el resto del sitio no se pone más lento.
 

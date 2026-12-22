@@ -3,7 +3,30 @@
  "loteo": {
   "nombre": "Loteo de ejemplo",
   "localidad": "Gualeguaychú, Entre Ríos",
-  "altura_referencia_m": 45
+  "altura_referencia_m": 45,
+  "panoramas": [
+   {
+    "id": "entrada",
+    "titulo": "Entrada al loteo",
+    "url": "/panoramas/entrada.jpg",
+    "lat": -33.0113,
+    "lon": -58.5729
+   },
+   {
+    "id": "terreno",
+    "titulo": "Vista del terreno",
+    "url": "/panoramas/terreno.jpg",
+    "lat": -33.0131,
+    "lon": -58.5727
+   },
+   {
+    "id": "esquina",
+    "titulo": "Esquina del fondo",
+    "url": "/panoramas/esquina.jpg",
+    "lat": -33.0147,
+    "lon": -58.5736
+   }
+  ]
  },
  "features": [
   {
