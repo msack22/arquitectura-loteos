@@ -155,7 +155,7 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
 - Página del loteo en React; el mapa carga Cesium 1.148.1 desde CDN solo al tocar "Ver mapa 3D".
 - `Viewer` con `globe: false`, `baseLayer: false`, sin geocoder ni baseLayerPicker, con `skyAtmosphere`.
 - Google Photorealistic 3D Tiles como única capa 3D; créditos de Google visibles.
-- Animación inicial de 6–8 s desde vista satelital hasta toma oblicua tipo dron.
+- Animación inicial tipo dron (desde dic. 2026: pantalla de carga hasta que la vista está nítida y giro de 4,5 s cerca del loteo, en lugar de bajar desde la vista de la ciudad).
 - Lotes desde `lotes.geojson` (2 manzanas × 12 lotes de 20 × 40 m, calle de 14 m, afueras de Gualeguaychú,
   coordenadas configurables): polígonos con `ClassificationType.CESIUM_3D_TILE`, bordes blancos `clampToGround`.
 - Hover con resaltado y tooltip; clic con vuelo al lote y panel con ficha y "Consultar por WhatsApp" (número configurable).

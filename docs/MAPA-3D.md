@@ -110,6 +110,12 @@ lote nuevo que llega como `reservado` queda reservado 30 días.
 
 Los loteos de ejemplo (`apps/api/datos-ejemplo/loteos/1.geojson` y `2.geojson`) se generan con `npm run lotes`: el script parte en lotes las manzanas de `scripts/manzanas-ejemplo.json`, cuyas esquinas se tomaron de manzanas vacías reales en la vista aérea, para que en el 3D los lotes queden alineados con las calles y no encima de casas. Los lotes, precios y estados son ficticios. Para moverlos a otro lugar, cambiá las esquinas (en orden noroeste, noreste, sudeste, sudoeste) y volvé a correrlo.
 
+**Cómo arranca el 3D.** La cámara arranca cerca del loteo, tapada por una pantalla de carga con barra, y espera a que
+Google entregue las fotos de esa vista (hasta 5 s; quedan pendientes solo detalles del horizonte). Recién ahí se funde y
+hace un giro lento de 4,5 s, tipo dron, hasta la vista general, donde queda girando. Es un giro y no un vuelo con arco:
+la cámara no sube y casi no pide fotos nuevas en el camino, así no se ve borroso. Antes arrancaba con la ciudad entera
+desde 5,5 km y la vista buena tardaba 12 a 14 s. El sitio abre de antemano la conexión con Google y con el CDN.
+
 ## 4. Vista desde el lote y fotos 360°
 
 **Ver desde el lote.** En el mapa 3D, la ficha de un lote tiene el botón "Ver desde el lote". Pone la cámara sobre el

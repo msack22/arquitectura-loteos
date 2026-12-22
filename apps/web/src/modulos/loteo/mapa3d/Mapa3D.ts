@@ -40,11 +40,25 @@ const ALFA_ELEGIDO = 0.8;
 const BORDE_NORMAL = 1.5;
 const BORDE_RESALTADO = 2.5;
 const BORDE_ELEGIDO = 3.5;
-/** Vista regional del comienzo: la ciudad entera, con el marcador del loteo. */
-const ALTURA_REGIONAL_M = 5500;
-const ALEJAMIENTO_REGIONAL_M = 6500;
-const ESPERA_REGIONAL_MS = 3500;
-const DURACION_BAJADA_S = 6.5;
+/**
+ * Comienzo: la cámara arranca cerca del loteo (pocas fotos que pedir a Google) y espera tapada a que la imagen esté
+ * nítida; recién ahí se muestra y llega al loteo como un dron. Antes arrancaba con la ciudad entera y tardaba ~12 s.
+ */
+// La partida necesita casi las mismas fotos que la vista general: llegan una sola vez y la llegada se ve nítida.
+const ALEJAMIENTO_INICIO = 3.6; // veces el radio del loteo
+const RUMBO_INICIO_GRADOS = -35;
+const INCLINACION_INICIO_GRADOS = -42;
+/** Se destapa cuando quedan pocas fotos por llegar (las del horizonte siguen refinando) o al máximo de espera. */
+const ESPERA_MINIMA_MS = 1200;
+const ESPERA_MAXIMA_MS = 5000;
+const FOTOS_PENDIENTES_ACEPTABLES = 12;
+const ESPERA_TIPICA_MS = 4000;
+const DURACION_LLEGADA_S = 4.5;
+/** Vista general: la de "Ver todo el loteo", donde queda girando. */
+const RUMBO_GENERAL_GRADOS = 20;
+const INCLINACION_GENERAL_GRADOS = -33;
+const ALEJAMIENTO_GENERAL = 3;
+const ALTURA_MAXIMA_VUELO_M = 5500;
 /** Giro lento alrededor del loteo mientras nadie toca el mapa. */
 const GIRO_GRADOS_POR_S = 1.6;
 /** Altura de la cámara en "Ver desde el lote": como un dron bajo, por encima de árboles y techos. */
@@ -63,6 +77,7 @@ export class Mapa3D {
   private girando = false;
   private ultimoTic = 0;
   private esperaBajada = 0;
+  private llegada = 0;
   private etiqueta: Entity | null = null;
   private desdeLote = false;
   private mirarOriginal: ScreenSpaceCameraController["lookEventTypes"] | undefined;
@@ -235,53 +250,115 @@ export class Mapa3D {
   }
 
   /**
-   * Arranca con la ciudad entera y el marcador del loteo; cuando cargan esas fotos, baja como un dron hasta los
-   * lotes y queda girando despacio.
+   * Pone la cámara en el punto de partida y espera a que Google entregue las fotos de esa vista (o un máximo de
+   * tiempo). `alProgreso` va de 0 a 1 según cuántas fotos faltan. Mientras tanto el sitio muestra la pantalla de carga.
+   */
+  prepararInicio(alProgreso: (avance: number) => void = () => {}): Promise<void> {
+    const { C } = this;
+    const quieto = sinMovimiento();
+    this.viewer.camera.flyToBoundingSphere(this.esferaLoteo, {
+      duration: 0,
+      offset: quieto
+        ? this.vistaGeneral()
+        : new C.HeadingPitchRange(
+            C.Math.toRadians(RUMBO_INICIO_GRADOS),
+            C.Math.toRadians(INCLINACION_INICIO_GRADOS),
+            this.esferaLoteo.radius * ALEJAMIENTO_INICIO,
+          ),
+    });
+    // Mientras espera, dibuja de corrido (sin esperar pedidos de redibujo) para que las fotos se pidan sin pausas.
+    this.viewer.scene.requestRenderMode = false;
+    const terminar = () => {
+      if (!this.viewer.isDestroyed()) this.viewer.scene.requestRenderMode = true;
+    };
+    return new Promise((resolver) => {
+      const inicio = performance.now();
+      let faltan = Number.POSITIVE_INFINITY;
+      const quitar = this.tileset.loadProgress.addEventListener((pendientes: number, procesando: number) => {
+        faltan = pendientes + procesando;
+      });
+      const revisar = () => {
+        if (this.viewer.isDestroyed()) return resolver();
+        const pasado = performance.now() - inicio;
+        const casiLista = this.tileset.tilesLoaded || faltan <= FOTOS_PENDIENTES_ACEPTABLES;
+        if ((casiLista && pasado > ESPERA_MINIMA_MS) || pasado > ESPERA_MAXIMA_MS) {
+          quitar();
+          terminar();
+          alProgreso(1);
+          resolver();
+        } else {
+          alProgreso(Math.min(0.92, pasado / ESPERA_TIPICA_MS));
+          this.esperaBajada = window.setTimeout(revisar, 120);
+        }
+      };
+      this.esperaBajada = window.setTimeout(revisar, 150);
+    });
+  }
+
+  /**
+   * Desde el punto de partida, un giro lento tipo dron alrededor del loteo hasta la vista general, y queda girando.
+   * Es un giro (no un vuelo con arco): la cámara no sube, así casi no hay que pedir fotos nuevas en el camino.
    */
   animacionInicial() {
-    if (sinMovimiento()) {
-      this.verTodo(0);
-      return;
-    }
+    if (sinMovimiento()) return;
     const { C } = this;
-    const centro = C.Cartographic.fromCartesian(this.esferaLoteo.center);
-    const alSur = ALEJAMIENTO_REGIONAL_M / 111_000;
-    this.viewer.camera.setView({
-      destination: C.Cartesian3.fromRadians(
-        centro.longitude,
-        centro.latitude - C.Math.toRadians(alSur),
-        centro.height + ALTURA_REGIONAL_M,
-      ),
-      orientation: {
-        heading: 0,
-        pitch: -Math.atan2(ALTURA_REGIONAL_M, ALEJAMIENTO_REGIONAL_M),
-        roll: 0,
-      },
-    });
-    const inicio = performance.now();
-    const esperar = () => {
-      if (this.viewer.isDestroyed()) return;
-      const listo = this.tileset.tilesLoaded && performance.now() - inicio > 900;
-      if (listo || performance.now() - inicio > ESPERA_REGIONAL_MS) this.verTodo(DURACION_BAJADA_S);
-      else this.esperaBajada = window.setTimeout(esperar, 150);
+    const centro = this.esferaLoteo.center;
+    const desde = {
+      rumbo: C.Math.toRadians(RUMBO_INICIO_GRADOS),
+      inclinacion: C.Math.toRadians(INCLINACION_INICIO_GRADOS),
+      distancia: this.esferaLoteo.radius * ALEJAMIENTO_INICIO,
     };
-    this.esperaBajada = window.setTimeout(esperar, 300);
+    const hasta = this.vistaGeneral();
+    const inicio = performance.now();
+    this.viewer.scene.requestRenderMode = false;
+    const paso = () => {
+      if (this.viewer.isDestroyed()) return;
+      const t = Math.min(1, (performance.now() - inicio) / (DURACION_LLEGADA_S * 1000));
+      const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; // suave al salir y al llegar
+      this.viewer.camera.lookAt(
+        centro,
+        new C.HeadingPitchRange(
+          desde.rumbo + (hasta.heading - desde.rumbo) * e,
+          desde.inclinacion + (hasta.pitch - desde.inclinacion) * e,
+          desde.distancia + (hasta.range - desde.distancia) * e,
+        ),
+      );
+      if (t < 1) this.llegada = requestAnimationFrame(paso);
+      else this.terminarLlegada(true);
+    };
+    this.llegada = requestAnimationFrame(paso);
+  }
+
+  /** Suelta la cámara del giro de llegada (al terminar o si la persona toma el control). */
+  private terminarLlegada(completa: boolean) {
+    if (!this.llegada) return;
+    cancelAnimationFrame(this.llegada);
+    this.llegada = 0;
+    if (this.viewer.isDestroyed()) return;
+    this.viewer.camera.lookAtTransform(this.C.Matrix4.IDENTITY);
+    this.viewer.scene.requestRenderMode = true;
+    if (completa) this.girar();
   }
 
   verTodo(duracion = 2.2) {
-    const { C } = this;
+    this.terminarLlegada(false);
     this.detenerGiro();
     this.viewer.camera.flyToBoundingSphere(this.esferaLoteo, {
       duration: duracion,
-      offset: new C.HeadingPitchRange(
-        C.Math.toRadians(20),
-        C.Math.toRadians(-33),
-        this.esferaLoteo.radius * 3,
-      ),
-      maximumHeight: ALTURA_REGIONAL_M,
-      easingFunction: C.EasingFunction.CUBIC_IN_OUT,
+      offset: this.vistaGeneral(),
+      maximumHeight: ALTURA_MAXIMA_VUELO_M,
+      easingFunction: this.C.EasingFunction.CUBIC_IN_OUT,
       complete: () => this.girar(),
     });
+  }
+
+  private vistaGeneral() {
+    const { C } = this;
+    return new C.HeadingPitchRange(
+      C.Math.toRadians(RUMBO_GENERAL_GRADOS),
+      C.Math.toRadians(INCLINACION_GENERAL_GRADOS),
+      this.esferaLoteo.radius * ALEJAMIENTO_GENERAL,
+    );
   }
 
   volarALote(id: string) {
@@ -293,6 +370,7 @@ export class Mapa3D {
       C.Cartesian3.fromDegrees(lon, lat, this.loteo.altura_referencia_m),
       25,
     );
+    this.terminarLlegada(false);
     this.detenerGiro();
     this.viewer.camera.flyToBoundingSphere(esfera, {
       duration: sinMovimiento() ? 0 : 2,
@@ -310,6 +388,7 @@ export class Mapa3D {
     if (!lote) return;
     const { C } = this;
     clearTimeout(this.esperaBajada);
+    this.terminarLlegada(false);
     this.detenerGiro();
     const [lon, lat] = centroide(lote);
     const centro = C.Cartographic.fromCartesian(this.esferaLoteo.center);
@@ -368,6 +447,7 @@ export class Mapa3D {
 
   destruir() {
     cancelAnimationFrame(this.cuadro);
+    cancelAnimationFrame(this.llegada);
     clearTimeout(this.esperaBajada);
     this.detenerGiro();
     if (!this.manejador.isDestroyed()) this.manejador.destroy();
@@ -393,6 +473,7 @@ export class Mapa3D {
     // Cualquier gesto de la persona corta el giro automático y la bajada inicial.
     const tomarControl = () => {
       clearTimeout(this.esperaBajada);
+      this.terminarLlegada(false);
       this.detenerGiro();
     };
     for (const tipo of [

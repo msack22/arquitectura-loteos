@@ -152,6 +152,7 @@ describe("mapa del loteo", () => {
   it("con clave arranca en 3D, pasa al plano sin volver a crear el mapa", async () => {
     window.ASOCIADOS_CONFIG = { googleMapsKey: "clave-de-prueba", whatsapp: "" };
     const mapa = {
+      prepararInicio: vi.fn().mockResolvedValue(undefined),
       animacionInicial: vi.fn(),
       elegir: vi.fn(),
       redibujar: vi.fn(),
@@ -185,6 +186,7 @@ describe("mapa del loteo", () => {
   it("ve el loteo desde un lote elegido y vuelve con Escape", async () => {
     window.ASOCIADOS_CONFIG = { googleMapsKey: "clave-de-prueba", whatsapp: "" };
     const mapa = {
+      prepararInicio: vi.fn().mockResolvedValue(undefined),
       animacionInicial: vi.fn(),
       elegir: vi.fn(),
       volarALote: vi.fn(),

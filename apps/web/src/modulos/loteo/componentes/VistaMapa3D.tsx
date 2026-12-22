@@ -35,6 +35,7 @@ export function VistaMapa3D({
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<Mapa3D | null>(null);
   const [listo, setListo] = useState(false);
+  const [avance, setAvance] = useState(0);
 
   const elegir = useEffectEvent((id: string | null) => onElegir(id));
   const fallar = useEffectEvent((error: unknown) => onError(error));
@@ -57,10 +58,15 @@ export function VistaMapa3D({
         alElegirPanorama: (id) => abrirPanorama(id),
       },
     })
-      .then((m) => {
+      .then(async (m) => {
         if (!m) return;
         if (cancelado) return m.destruir();
         mapa.current = m;
+        // Tapado hasta que la vista de partida está nítida; después se funde y arranca la llegada.
+        await m.prepararInicio((a) => {
+          if (!cancelado) setAvance(a);
+        });
+        if (cancelado) return;
         setListo(true);
         m.animacionInicial();
       })
@@ -74,6 +80,19 @@ export function VistaMapa3D({
       setListo(false);
     };
   }, [clave, loteo, lotes]);
+
+  // Abrir de antemano las conexiones con Google y con el CDN de Cesium: ahorra la negociación al pedir las fotos.
+  useEffect(() => {
+    const enlaces = ["https://tile.googleapis.com", "https://cdn.jsdelivr.net"].map((href) => {
+      const l = document.createElement("link");
+      l.rel = "preconnect";
+      l.href = href;
+      l.crossOrigin = "anonymous";
+      document.head.append(l);
+      return l;
+    });
+    return () => enlaces.forEach((l) => l.remove());
+  }, []);
 
   useEffect(() => {
     if (!listo || !mapa.current) return;
@@ -103,11 +122,12 @@ export function VistaMapa3D({
         role="application"
         aria-label="Mapa 3D del loteo. Para recorrer los lotes con teclado usá el plano o la tabla."
       />
-      {!listo && (
-        <p className={estilos.cargando} role="status">
-          Cargando mapa 3D…
-        </p>
-      )}
+      <div className={`${estilos.cargando} ${listo ? estilos.revelado : ""}`} aria-hidden={listo}>
+        <p role="status">{listo ? "" : "Preparando la vista 3D…"}</p>
+        <div className={estilos.barra}>
+          <span style={{ transform: `scaleX(${Math.max(0.06, avance)})` }} />
+        </div>
+      </div>
     </div>
   );
 }
