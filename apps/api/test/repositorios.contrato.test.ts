@@ -114,6 +114,17 @@ const datosLoteo = {
   localidad: "Gualeguaychú",
   altura_referencia_m: 30,
   panoramas: [{ id: "entrada", titulo: "Entrada", url: "/panoramas/entrada.jpg", lat: -33.01, lon: -58.57 }],
+  calles: [
+    {
+      nombre: "San Blas",
+      tipo: "comun" as const,
+      puntos: [
+        [-58.571, -33.011],
+        [-58.569, -33.011],
+      ] as [number, number][],
+    },
+  ],
+  credito_calles: "Calles © colaboradores de OpenStreetMap",
   presentacion: { modo: "mapa" as const, video: null },
 };
 

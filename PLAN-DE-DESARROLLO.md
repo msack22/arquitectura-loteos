@@ -156,6 +156,8 @@ Sprints de **2 semanas** (12 en total). Cada uno termina con algo usable y una d
 - `Viewer` con `globe: false`, `baseLayer: false`, sin geocoder ni baseLayerPicker, con `skyAtmosphere`.
 - Google Photorealistic 3D Tiles como única capa 3D; créditos de Google visibles.
 - Animación inicial tipo dron (desde dic. 2026: pantalla de carga hasta que la vista está nítida y giro de 4,5 s cerca del loteo, en lugar de bajar desde la vista de la ciudad).
+- Plano 2D con las calles de alrededor y sus nombres (dic. 2026), del plano del agrimensor u OpenStreetMap (con su
+  crédito). Ver docs/MAPA-3D.md §3.
 - Video de entrada opcional por loteo (dic. 2026): en el panel se sube un MP4/WebM y se elige "solo el 3D", "video y
   después el 3D" (el 3D se prepara detrás del video) o "solo el video" (el 3D se crea al pedirlo). Ver docs/MAPA-3D.md §5.
 - Lotes desde `lotes.geojson` (2 manzanas × 12 lotes de 20 × 40 m, calle de 14 m, afueras de Gualeguaychú,

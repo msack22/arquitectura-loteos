@@ -103,12 +103,34 @@ plano**) con un GeoJSON. Para armarlo desde el plano de mensura:
    - polígonos abiertos;
    - ids repetidos.
 
+**Calles para ubicarse en el plano 2D (opcional).** En el plano, el visitante se ubica mejor si ve las calles de
+alrededor con su nombre. Van dentro de `"loteo"`, como una lista `calles`: cada una con su nombre (opcional), el tipo
+(`"principal"` para avenidas y rutas, que se dibujan más anchas, o `"comun"`) y los puntos del eje de la calle en
+`[lon, lat]`. Si salen de OpenStreetMap, poné el crédito en `credito_calles` (lo pide su licencia ODbL):
+
+```json
+"loteo": {
+  "nombre": "Nombre del loteo",
+  "calles": [
+    { "nombre": "Urquiza al Oeste", "tipo": "principal", "puntos": [[-58.5741, -33.0113], [-58.5718, -33.0111]] },
+    { "nombre": "San Blas", "puntos": [[-58.5738, -33.0148], [-58.5716, -33.0151]] }
+  ],
+  "credito_calles": "Calles © colaboradores de OpenStreetMap"
+}
+```
+
+Las calles se pueden tomar del plano del agrimensor (exportando la capa de ejes con QGIS) o de OpenStreetMap: en QGIS,
+el complemento QuickOSM baja las calles (`highway`) de la zona. El plano 2D muestra unos 70 m alrededor de los lotes,
+recorta las calles a ese recuadro y escribe cada nombre una vez, siguiendo la calle. Hasta 150 calles y 200 puntos por
+calle. Al importar, la lista reemplaza a la anterior.
+
 **Actualizar un plano ya cargado.** Al importar de nuevo, los lotes con el mismo `id` conservan el estado, el precio y la
 reserva que se cargaron en el panel; solo cambian la forma, la manzana, el número y la superficie. Un lote que ya no está
 en el archivo se borra si está disponible; si está reservado o vendido, la importación se rechaza para no perderlo. Un
 lote nuevo que llega como `reservado` queda reservado 30 días.
 
-Los loteos de ejemplo (`apps/api/datos-ejemplo/loteos/1.geojson` y `2.geojson`) se generan con `npm run lotes`: el script parte en lotes las manzanas de `scripts/manzanas-ejemplo.json`, cuyas esquinas se tomaron de manzanas vacías reales en la vista aérea, para que en el 3D los lotes queden alineados con las calles y no encima de casas. Los lotes, precios y estados son ficticios. Para moverlos a otro lugar, cambiá las esquinas (en orden noroeste, noreste, sudeste, sudoeste) y volvé a correrlo.
+Los loteos de ejemplo (`apps/api/datos-ejemplo/loteos/1.geojson` y `2.geojson`) se generan con `npm run lotes`: el script parte en lotes las manzanas de `scripts/manzanas-ejemplo.json`, cuyas esquinas se tomaron de manzanas vacías reales en la vista aérea, para que en el 3D los lotes queden alineados con las calles y no encima de casas. Los lotes, precios y estados son ficticios. Para moverlos a otro lugar, cambiá las esquinas (en orden noroeste, noreste, sudeste, sudoeste) y volvé a correrlo. Las calles de alrededor de los ejemplos son las reales, de OpenStreetMap
+(`scripts/calles-ejemplo.json`, con su crédito): el script le asigna a cada loteo las que pasan a menos de 200 m.
 
 **Cómo arranca el 3D.** La cámara arranca cerca del loteo, tapada por una pantalla de carga con barra, y espera a que
 Google entregue las fotos de esa vista (hasta 5 s; quedan pendientes solo detalles del horizonte). Recién ahí se funde y

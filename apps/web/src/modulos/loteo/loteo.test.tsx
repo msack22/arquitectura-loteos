@@ -7,7 +7,7 @@ import { renderizar } from "../../pruebas/renderizar";
 import { MapaLoteo } from "./componentes/MapaLoteo";
 import { avisarLotes } from "../../datos/asistente";
 import { cargarConfiguracion, reiniciarConfiguracion } from "../../datos/configuracion";
-import { proyectarAPlano } from "./geometria";
+import { proyectarAPlano, recortarSegmento } from "./geometria";
 import { Mapa3D } from "./mapa3d/Mapa3D";
 
 vi.mock("./mapa3d/Mapa3D", () => ({ Mapa3D: { crear: vi.fn() } }));
@@ -93,6 +93,68 @@ describe("geometría del plano", () => {
         expect(x).toBeLessThanOrEqual(984.1);
         expect(y).toBeLessThanOrEqual(plano.alto);
       }
+  });
+});
+
+describe("calles del plano", () => {
+  const calles = [
+    // Corta el loteo de oeste a este, de largo de sobra: se recorta al recuadro.
+    {
+      nombre: "Avenida Larga",
+      tipo: "principal" as const,
+      puntos: [
+        [-58.7, -33.0277],
+        [-58.4, -33.0277],
+      ] as [number, number][],
+    },
+    // Muy lejos: no se dibuja.
+    {
+      nombre: "Calle Lejana",
+      tipo: "comun" as const,
+      puntos: [
+        [-58.0, -32.0],
+        [-58.1, -32.0],
+      ] as [number, number][],
+    },
+  ];
+
+  it("recorta segmentos al recuadro y descarta los de afuera", () => {
+    expect(recortarSegmento([-10, 50], [110, 50], 100, 100)).toMatchObject({
+      desde: [0, 50],
+      hasta: [100, 50],
+      cortaInicio: true,
+      cortaFin: true,
+    });
+    expect(recortarSegmento([10, 10], [20, 20], 100, 100)).toMatchObject({
+      cortaInicio: false,
+      cortaFin: false,
+    });
+    expect(recortarSegmento([-10, -10], [-5, 200], 100, 100)).toBeNull();
+  });
+
+  it("suma el entorno, dibuja solo las calles cercanas y nombra cada una una vez, de izquierda a derecha", () => {
+    const sin = proyectarAPlano(loteo.features, 1000, 16);
+    const con = proyectarAPlano(loteo.features, 1000, 16, calles);
+    expect(sin.tramos).toEqual([]);
+    expect(con.tamanoTexto).toBeLessThan(sin.tamanoTexto); // entra un poco del barrio: los lotes se achican
+    expect(con.tramos).toHaveLength(1);
+    expect(con.tramos[0]!.principal).toBe(true);
+    expect(con.rotulos.map((r) => r.texto)).toEqual(["Avenida Larga"]);
+    const [x0, x1] = [...con.rotulos[0]!.d.matchAll(/[ML](-?[\d.]+),/g)].map((m) => Number(m[1]));
+    expect(x0).toBeLessThan(x1!);
+    expect(x0).toBeGreaterThanOrEqual(0);
+    expect(x1).toBeLessThanOrEqual(1000);
+  });
+
+  it("en el plano se ven los nombres de las calles y el crédito de los datos", async () => {
+    RESPUESTAS["/api/loteos/5"] = {
+      ...(geojson as object),
+      loteo: { ...loteo.loteo, calles, credito_calles: "Calles © colaboradores de OpenStreetMap" },
+    };
+    const { container } = renderizar(<MapaLoteo propiedadId={5} />);
+    expect(await screen.findByText("Calles © colaboradores de OpenStreetMap")).toBeInTheDocument();
+    expect(container.querySelector("textPath")).toHaveTextContent("Avenida Larga");
+    expect(screen.queryByText("Calle Lejana")).toBeNull();
   });
 });
 

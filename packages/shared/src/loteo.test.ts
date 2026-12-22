@@ -36,6 +36,46 @@ describe("LoteoGeoJSONSchema", () => {
     expect(r.loteo.altura_referencia_m).toBe(30);
   });
 
+  it("acepta calles con nombre opcional y rechaza líneas de un solo punto o coordenadas fuera de rango", () => {
+    const conCalles = (calles: unknown[]) => ({
+      ...coleccion([feature("M1-L01")]),
+      loteo: { nombre: "Loteo", localidad: "Gualeguaychú", calles, credito_calles: "Calles © OSM" },
+    });
+    const r = LoteoGeoJSONSchema.parse(
+      conCalles([
+        {
+          nombre: "San Blas",
+          puntos: [
+            [-58.57, -33.01],
+            [-58.56, -33.01],
+          ],
+        },
+        {
+          puntos: [
+            [0, 0],
+            [1, 1],
+          ],
+        },
+      ]),
+    );
+    expect(r.loteo.calles.map((c) => c.tipo)).toEqual(["comun", "comun"]);
+    expect(r.loteo.credito_calles).toBe("Calles © OSM");
+    expect(LoteoGeoJSONSchema.parse(coleccion([feature("M1-L01")])).loteo.calles).toEqual([]);
+    expect(LoteoGeoJSONSchema.safeParse(conCalles([{ puntos: [[-58.57, -33.01]] }])).success).toBe(false);
+    expect(
+      LoteoGeoJSONSchema.safeParse(
+        conCalles([
+          {
+            puntos: [
+              [-58.57, -95],
+              [0, 0],
+            ],
+          },
+        ]),
+      ).success,
+    ).toBe(false);
+  });
+
   it("acepta fotos 360 del sitio o https y rechaza otras direcciones", () => {
     const conFoto = (url: string) => ({
       ...coleccion([feature("M1-L01")]),

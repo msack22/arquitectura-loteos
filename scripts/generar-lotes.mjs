@@ -3,6 +3,9 @@
 // quedan alineados con las calles y sobre terreno vacío. Los lotes, precios y estados son ficticios.
 // El loteo real se carga desde el plano del agrimensor (ver docs/MAPA-3D.md).
 //
+// Las calles de alrededor salen de scripts/calles-ejemplo.json (OpenStreetMap, ODbL): a cada loteo le tocan las
+// que pasan cerca, para ubicarse en el plano 2D.
+//
 // Uso: node scripts/generar-lotes.mjs [--manzanas scripts/manzanas-ejemplo.json]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -14,6 +17,8 @@ const { values } = parseArgs({
   options: { manzanas: { type: "string", default: resolve(RAIZ, "scripts/manzanas-ejemplo.json") } },
 });
 const { loteos } = JSON.parse(readFileSync(values.manzanas, "utf8"));
+const osm = JSON.parse(readFileSync(resolve(RAIZ, "scripts/calles-ejemplo.json"), "utf8"));
+const MARGEN_CALLES_M = 200; // calles hasta esta distancia de las manzanas
 
 const M_POR_GRADO_LAT = 110_950; // a la latitud de Gualeguaychú
 const M_POR_GRADO_LON = 93_400;
@@ -37,6 +42,23 @@ const superficie = (puntos) => {
   return Math.round(Math.abs(s / 2));
 };
 const redondear = (n) => Math.round(n * 1e7) / 1e7;
+
+/** Calles con algún tramo dentro del recuadro de las manzanas agrandado en MARGEN_CALLES_M. */
+function callesCercanas(manzanas) {
+  const esquinas = manzanas.flatMap((m) => m.esquinas);
+  const dLat = MARGEN_CALLES_M / M_POR_GRADO_LAT;
+  const dLon = MARGEN_CALLES_M / M_POR_GRADO_LON;
+  const sur = Math.min(...esquinas.map((e) => e[0])) - dLat;
+  const norte = Math.max(...esquinas.map((e) => e[0])) + dLat;
+  const oeste = Math.min(...esquinas.map((e) => e[1])) - dLon;
+  const este = Math.max(...esquinas.map((e) => e[1])) + dLon;
+  const tocaRecuadro = ([lon1, lat1], [lon2, lat2]) =>
+    Math.max(lon1, lon2) >= oeste &&
+    Math.min(lon1, lon2) <= este &&
+    Math.max(lat1, lat2) >= sur &&
+    Math.min(lat1, lat2) <= norte;
+  return osm.calles.filter((c) => c.puntos.some((p, i) => i > 0 && tocaRecuadro(c.puntos[i - 1], p)));
+}
 
 function generar({ nombre, usd_m2, vendidos = [], manzanas, panoramas }) {
   const features = [];
@@ -87,6 +109,8 @@ function generar({ nombre, usd_m2, vendidos = [], manzanas, panoramas }) {
       altura_referencia_m: ALTURA_TERRENO_M,
       // Fotos 360° de ejemplo (CC0, ver apps/web/public/panoramas/CREDITOS.md)
       ...(panoramas ? { panoramas } : {}),
+      calles: callesCercanas(manzanas),
+      credito_calles: osm.credito,
     },
     features,
   };

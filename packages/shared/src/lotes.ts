@@ -57,6 +57,21 @@ export const PanoramaSchema = z.object({
 export type Panorama = z.infer<typeof PanoramaSchema>;
 
 /**
+ * Calle de alrededor (o interna) para ubicarse en el plano 2D: una línea por el eje de la calle, en [lon, lat].
+ * Puede venir del plano del agrimensor o de OpenStreetMap (en ese caso, con su crédito en `credito_calles`).
+ */
+export const CalleSchema = z.object({
+  nombre: z.string().min(1).max(60).optional(),
+  /** `principal`: avenida o ruta, se dibuja más ancha. */
+  tipo: z.enum(["principal", "comun"]).default("comun"),
+  puntos: z
+    .array(z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]))
+    .min(2)
+    .max(200),
+});
+export type Calle = z.infer<typeof CalleSchema>;
+
+/**
  * Cómo se presenta el mapa en la ficha del loteo (se elige en el panel):
  * - `mapa`: el mapa 3D con su llegada tipo dron.
  * - `video_y_mapa`: un video de entrada (dron o Google Earth Studio) y, al terminar, el mapa 3D interactivo.
@@ -103,6 +118,10 @@ export const DatosLoteoSchema = z.object({
     .max(50)
     .default([])
     .refine((p) => new Set(p.map((x) => x.id)).size === p.length, "Hay fotos 360 con el mismo id"),
+  /** Calles para ubicarse en el plano 2D (opcional). Al importar, reemplazan a las anteriores. */
+  calles: z.array(CalleSchema).max(150).default([]),
+  /** Crédito de los datos de las calles, por ejemplo "Calles © colaboradores de OpenStreetMap". */
+  credito_calles: z.string().max(100).default(""),
   /** Se elige en el panel; al importar un plano se conserva la que había. */
   presentacion: PresentacionLoteoSchema.default(PRESENTACION_POR_DEFECTO),
 });

@@ -187,7 +187,15 @@ export function MapaLoteo({ propiedadId }: { propiedadId: number }) {
           </div>
         </div>
 
-        {vista === "plano" && <Plano2D lotes={datos.features} elegido={elegido} onElegir={setElegido} />}
+        {vista === "plano" && (
+          <Plano2D
+            lotes={datos.features}
+            calles={datos.loteo.calles}
+            creditoCalles={datos.loteo.credito_calles}
+            elegido={elegido}
+            onElegir={setElegido}
+          />
+        )}
         {abierto3D && (
           <VistaMapa3D
             clave={clave}
